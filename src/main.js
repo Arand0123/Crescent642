@@ -210,7 +210,7 @@ root.addEventListener('click', async (e) => {
   if (!t) return;
   const d = t.dataset;
   if (d.tab) { state.tab = d.tab; state.filter = 'all'; sessionStorage.setItem('ledger-tab', d.tab); render(); scrollTo(0, 0); return; }
-  if (d.filter) { state.filter = d.filter; render(); return; }
+  if (d.filter) { state.filter = state.filter === d.filter ? 'all' : d.filter; render(); return; }
   if (d.roster) { state.rosterFilter = d.roster; render(); return; }
   if (d.action === 'signout') { await api.signOut(); state.user = null; state.data = null; state.phase = 'signin'; render(); return; }
   if (d.action === 'back') { state.phase = 'signin'; render(); return; }

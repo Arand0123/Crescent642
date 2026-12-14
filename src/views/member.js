@@ -1,49 +1,48 @@
 import { categoryOf, duesFor, newestFirst, shareOf, toCents, totalsByCategory } from '../lib/ledger.js';
 import { esc, firstName, money, pct } from '../lib/format.js';
-import { categoryRows, chips, expenseMeta, figure, gauge, upcoming } from './components.js';
+import { categoryList, feed, legend, spendBar } from './components.js';
 
-/** What one brother sees: his dues, his share of every expense, where it went. */
+/** What one brother sees: every chapter expense, its category, and what it cost him. */
 export function memberView(state) {
   const { settings, me, expenses, pool } = state.data;
   const dues = duesFor(settings, me.class);
-  const share = (c) => shareOf(c, dues, pool);
-  const mine = totalsByCategory(expenses, share);
+  const share = (e) => shareOf(toCents(e.cost), dues, pool);
+  const mine = totalsByCategory(expenses, (c) => shareOf(c, dues, pool));
   const spent = Object.values(mine).reduce((a, b) => a + b, 0);
+  const left = dues - spent;
   const list = newestFirst(expenses);
   const shown = list.filter((e) => state.filter === 'all' || categoryOf(e.category).key === state.filter);
+  const biggest = Math.max(1, ...list.map(share));
+  const f = state.filter;
 
   return `
-    <div class="hello">
-      <h2>Hey ${esc(firstName(me.name))}</h2>
-      <span class="pill ${me.paid ? 'ok' : 'due'}">${me.paid ? 'Dues paid' : 'Dues outstanding'}</span>
-    </div>
-
-    <section class="card hero">
-      <div>${gauge(mine, dues, 'left of your dues')}</div>
-      <div class="figs">
-        ${figure(`${esc(me.class)} dues`, money(dues))}
-        ${figure('Your share spent', money(spent))}
-        ${figure('Left', money(dues - spent), dues - spent < 0 ? ' class="neg"' : '')}
-        <p class="hint">Every expense is split by dues, so each brother has used the same
-        <strong>${pct(dues ? (spent / dues) * 100 : 0)}</strong> of his dues.</p>
-      </div>
+    <section class="summary">
+      <p class="eyebrow">Hey ${esc(firstName(me.name))} · ${esc(me.class)} ·
+        <span class="pill ${me.paid ? 'ok' : 'due'}">${me.paid ? 'Dues paid' : 'Dues outstanding'}</span></p>
+      <h2 class="finding">${left >= 0
+        ? `You have <em>${money(left)}</em> left of your ${money(dues, true)} dues`
+        : `You're <em class="neg">${money(-left)}</em> over your ${money(dues, true)} dues`}</h2>
+      <p class="lede">${list.length} chapter expense${list.length === 1 ? '' : 's'} so far have used <b>${pct(dues ? (spent / dues) * 100 : 0)}</b> of your dues.
+        Every expense is split by dues, so each brother has used the same share.</p>
+      ${spendBar(mine, dues, f)}
+      <div class="ends"><span>${money(spent)} spent</span><span>${money(dues, true)}</span></div>
+      ${legend(mine, dues, f)}
     </section>
 
-    <div class="cols">
-      <section class="card">
-        <h3>Chapter budget</h3>
-        ${categoryRows(totalsByCategory(expenses), settings.budget, pool, { totals: mine, dues })}
+    <div class="split-view">
+      <section class="feed">
+        <div class="feed-h"><h3>${f === 'all' ? 'Every expense' : esc(categoryOf(f).label)}</h3><span>Your share</span></div>
+        ${list.length
+          ? feed(shown, (e) => {
+              const s = share(e);
+              return { amount: money(s), sub: `${pct(dues ? (s / dues) * 100 : 0)} of your dues`, meta: `${money(toCents(e.cost), true)} total`, bar: (s / biggest) * 100 };
+            }, (items) => money(items.reduce((a, e) => a + share(e), 0)))
+          : `<p class="empty">Nothing spent yet this term. Expenses show up here as the treasurer logs them.</p>`}
       </section>
-      <section class="card">
-        <h3>Where your dues went</h3>
-        ${list.length ? chips(state.filter, list) + `<ul class="list">${shown
-          .map((e) => {
-            const c = categoryOf(e.category), cost = toCents(e.cost);
-            return `<li><span class="sw" style="background:${c.color}"></span>
-              <div class="grow">${esc(e.name)}${upcoming(e)}${expenseMeta(e, ` · ${money(cost, true)} total`)}</div>
-              <b>${money(share(cost))}</b></li>`;
-          })
-          .join('')}</ul>` : `<p class="empty">Nothing spent yet this term.</p>`}
-      </section>
+      <aside class="side">
+        <h3>By category</h3>
+        <p class="side-note">Your share, and how the chapter is tracking against each budget.</p>
+        ${categoryList(totalsByCategory(expenses), settings.budget, { mine, active: f })}
+      </aside>
     </div>`;
 }

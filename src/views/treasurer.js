@@ -1,32 +1,51 @@
 import { CATEGORIES, CLASSES, categoryOf, collection, duesFor, newestFirst, plural, shareOf, toCents, totalsByCategory } from '../lib/ledger.js';
 import { esc, money, pct, todayISO } from '../lib/format.js';
-import { categoryRows, chips, expenseMeta, figure, gauge, upcoming } from './components.js';
+import { categoryList, feed, figure, legend, spendBar } from './components.js';
 
-/** Treasurer: chapter-wide meter, log an expense, full history. */
+/** Treasurer: where the chapter's dues went, log an expense, every expense. */
 export function ledgerView(state) {
   const { settings, members, expenses, pool } = state.data;
   const totals = totalsByCategory(expenses);
   const spent = Object.values(totals).reduce((a, b) => a + b, 0);
+  const left = pool - spent;
   const col = collection(settings, members);
   const list = newestFirst(expenses);
-  const shown = list.filter((e) => state.filter === 'all' || categoryOf(e.category).key === state.filter);
+  const f = state.filter;
+  const shown = list.filter((e) => f === 'all' || categoryOf(e.category).key === f);
   const sr = duesFor(settings, 'Senior'), fr = duesFor(settings, 'Freshman');
+  const biggest = Math.max(1, ...list.map((e) => toCents(e.cost)));
 
   return `
-    <section class="card hero">
-      <div>${gauge(totals, pool, 'left in the chapter budget')}</div>
-      <div class="figs">
-        ${figure(`Total dues · ${members.length} brothers`, money(pool))}
-        ${figure('Spent', money(spent))}
-        ${figure('Collected', `${money(col.paid, true)}<i> of ${money(col.total, true)}</i>`)}
-        <div class="bar thick" title="${col.paidCount} of ${members.length} paid"><div style="width:${col.total ? (col.paid / col.total) * 100 : 0}%;background:var(--good)"></div></div>
-        <p class="hint">${col.paidCount} of ${members.length} paid · ${money(col.owed, true)} outstanding</p>
-      </div>
+    <section class="summary">
+      <p class="eyebrow">${members.length} brothers · ${col.paidCount} paid ·
+        <span class="${col.owed ? 'neg' : ''}">${money(col.owed, true)} still to collect</span></p>
+      <h2 class="finding">${left >= 0
+        ? `<em>${money(left, true)}</em> left of ${money(pool, true)} in chapter dues`
+        : `The chapter is <em class="neg">${money(-left, true)}</em> over its ${money(pool, true)} in dues`}</h2>
+      <p class="lede">${money(spent)} spent across ${list.length} expense${list.length === 1 ? '' : 's'}, which is <b>${pct(pool ? (spent / pool) * 100 : 0)}</b> of every brother's dues.</p>
+      ${spendBar(totals, pool, f)}
+      <div class="ends"><span>${money(spent, true)} spent</span><span>${money(pool, true)}</span></div>
+      ${legend(totals, pool, f, true)}
     </section>
 
-    <div class="cols">
-      <section class="card">
-        <form id="expense-form" class="form">
+    <div class="split-view">
+      <section class="feed">
+        <div class="feed-h"><h3>${f === 'all' ? 'Every expense' : esc(categoryOf(f).label)}</h3><span>Total cost</span></div>
+        ${list.length
+          ? feed(shown, (e) => {
+              const cost = toCents(e.cost), armed = state.pendingDelete === e.id;
+              return {
+                amount: money(cost),
+                sub: `Sr ${money(shareOf(cost, sr, pool))} · Fr ${money(shareOf(cost, fr, pool))}`,
+                meta: `${pct(pool ? (cost / pool) * 100 : 0)} of dues`,
+                bar: (cost / biggest) * 100,
+                tail: `<button class="icon${armed ? ' armed' : ''}" data-delete="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${armed ? 'Delete?' : '✕'}</button>`,
+              };
+            }, (items) => money(items.reduce((a, e) => a + toCents(e.cost), 0), true))
+          : `<p class="empty">Nothing logged yet. Add the first expense and every brother's share updates on its own.</p>`}
+      </section>
+      <aside class="side lead-sm">
+        <form id="expense-form" class="form panel">
           <h3>Log an expense</h3>
           <label>What was it?<input id="ex-name" data-keep required maxlength="80" placeholder="Spring formal venue" autocomplete="off"></label>
           <div class="row2">
@@ -35,27 +54,12 @@ export function ledgerView(state) {
           </div>
           <label>Total cost<span class="money-in"><span>$</span><input id="ex-cost" data-keep type="number" min="0.01" step="0.01" required inputmode="decimal" placeholder="0.00"></span></label>
           <div id="ex-preview" class="preview">Enter a cost to see what each class pays.</div>
-          <button class="btn primary" ${state.busy ? 'disabled' : ''}>Add and split across ${members.length} brothers</button>
+          <button class="btn primary" ${state.busy ? 'disabled' : ''}>Split across ${members.length} brothers</button>
         </form>
-      </section>
-      <section class="card">
-        <h3>Budget by category</h3>
-        ${categoryRows(totals, settings.budget, pool)}
-      </section>
-    </div>
-
-    <section class="card gap">
-      <h3>History <span class="count">${list.length}</span></h3>
-      ${list.length ? chips(state.filter, list) + `<ul class="list">${shown
-        .map((e) => {
-          const c = categoryOf(e.category), cost = toCents(e.cost), armed = state.pendingDelete === e.id;
-          return `<li><span class="sw" style="background:${c.color}"></span>
-            <div class="grow">${esc(e.name)}${upcoming(e)}${expenseMeta(e, ` · ${pct(pool ? (cost / pool) * 100 : 0)} of dues · Sr ${money(shareOf(cost, sr, pool))}, Fr ${money(shareOf(cost, fr, pool))}`)}</div>
-            <b>${money(cost)}</b>
-            <button class="icon${armed ? ' armed' : ''}" data-delete="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${armed ? 'Delete?' : '✕'}</button></li>`;
-        })
-        .join('')}</ul>` : `<p class="empty">Nothing logged yet.</p>`}
-    </section>`;
+        <h3 class="gap">Budget by category</h3>
+        ${categoryList(totals, settings.budget, { active: f })}
+      </aside>
+    </div>`;
 }
 
 /** Live preview under the expense form. */
