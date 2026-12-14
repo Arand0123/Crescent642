@@ -9,11 +9,11 @@ import { demoBackend } from './data/demo.js';
 import { memberView } from './views/member.js';
 import { ledgerView, expensePreview, rosterView, settingsView } from './views/treasurer.js';
 
-const URL_ = import.meta.env.VITE_SUPABASE_URL;
-const KEY_ = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const api = URL_ && KEY_
-  ? (await import('./data/supabase.js')).supabaseBackend(URL_, KEY_)
-  : demoBackend();
+import { SUPABASE_URL, SUPABASE_KEY, DEMO } from './config.js';
+
+const api = DEMO || !SUPABASE_URL
+  ? demoBackend()
+  : (await import('./data/supabase.js')).supabaseBackend(SUPABASE_URL, SUPABASE_KEY);
 
 const root = document.getElementById('app');
 const state = {
@@ -69,7 +69,7 @@ function demoBar() {
   const opts = api.allMembers()
     .map((m) => `<option value="${esc(m.email)}"${m.email === api.viewAs ? ' selected' : ''}>${esc(m.name)}${m.is_treasurer ? ' (treasurer)' : ` · ${m.class}`}</option>`)
     .join('');
-  return `<div class="demo"><div class="wrap"><b>Demo</b><span class="hide-sm">Sample data in this browser. Connect Supabase to go live.</span>
+  return `<div class="demo"><div class="wrap"><b>Demo</b><span class="hide-sm">Sample data in this browser. Remove ?demo from the address to use the real ledger.</span>
     <label><span>Viewing as</span> <select id="view-as">${opts}</select></label><button class="link" data-action="reset">Reset</button></div></div>`;
 }
 
