@@ -5,6 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0a4a32" />
     <title>Chapter Dues</title>
+    <meta name="description" content="Your dues, where every dollar went, and what's left." />
+
+    <!-- Link previews (iMessage, GroupMe, Instagram, Slack...). Images need the full address. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Chapter Dues" />
+    <meta property="og:title" content="Chapter Dues" />
+    <meta property="og:description" content="Your dues, where every dollar went, and what's left." />
+    <meta property="og:url" content="https://crescentduestracker.vercel.app/" />
+    <meta property="og:image" content="https://crescentduestracker.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Chapter Dues: a white crescent moon on emerald green" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://crescentduestracker.vercel.app/og.png" />
+
+    <!-- Home-screen icon and app name -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="Dues" />
     <script>
       // Apply a saved light/dark choice before the page draws, so there's no flash.
       try { var t = localStorage.getItem('ledger-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
