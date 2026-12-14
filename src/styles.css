@@ -406,3 +406,19 @@ input:focus, select:focus { outline: none; border-color: var(--emerald-2); box-s
 .theme-btn:hover { background: rgb(255 255 255 / 12%); }
 .theme-btn svg { width: 18px; height: 18px; fill: currentColor; stroke: currentColor; }
 .theme-btn svg path[d^="M20.5"] { stroke: none; }
+
+/* ---------- Terms ---------- */
+.form label.check { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; font-weight: 600; cursor: pointer; }
+.form label.check input { width: 20px; height: 20px; min-height: 0; margin: 1px 0 0; padding: 0; accent-color: var(--emerald-2); }
+.form label.check i { display: block; margin-top: 2px; font-style: normal; font-weight: 400; font-size: 13px; color: var(--mute); }
+.form.armed { box-shadow: inset 0 0 0 2px var(--bad); }
+.btn.danger { background: var(--scarlet); border-color: var(--scarlet); color: #fff; }
+.btn.small { min-height: 38px; padding: 0 14px; font-size: 14px; }
+.sub-h { font-size: 24px; margin-bottom: 10px; }
+.pastterms { border-top: 2px solid var(--ink); }
+.pt { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.pt b { font-size: 16px; }
+.pt small { display: block; margin-top: 2px; font-size: 13px; color: var(--mute); }
+.pt.current b { color: var(--good); }
+.pastterms .empty { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.pt .btn { flex: none; }

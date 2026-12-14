@@ -90,6 +90,7 @@ export function demoBackend() {
         me: me && { ...me },
         members: structuredClone(me?.is_treasurer ? db.members : me ? [me] : []),
         expenses: structuredClone(db.expenses),
+        archive: structuredClone(me?.is_treasurer ? db.archive || [] : []),
         poolDollars: me ? pool : 0,
       };
     },
@@ -108,6 +109,30 @@ export function demoBackend() {
       requireTreasurer();
       if (patch.email && db.members.some((x) => x.email === patch.email && x.id !== mid)) throw new Error('That email is already on the roster.'); Object.assign(db.members.find((m) => m.id === mid) || {}, patch); save(); },
     async removeMember(mid) { requireTreasurer(); db.members = db.members.filter((m) => m.id !== mid); save(); },
+
+    // Same steps as start_new_term() in supabase/new-term.sql.
+    async startNewTerm({ term, removeSeniors, moveUp }) {
+      requireTreasurer();
+      term = String(term || '').trim();
+      if (!term) throw new Error('Give the new term a name');
+      if (term.toLowerCase() === String(db.settings.term).toLowerCase()) throw new Error(`The new term needs a different name from ${db.settings.term}`);
+      const s = db.settings;
+      db.archive = [{
+        id: id(), term: s.term, closed_at: new Date().toISOString(),
+        snapshot: structuredClone({
+          chapter: s.chapter, term: s.term, dues: s.dues, budget: s.budget,
+          members: db.members.map(({ name, email, class: cls, paid }) => ({ name, email, class: cls, paid })),
+          expenses: db.expenses.map(({ name, spent_on, cost, category }) => ({ name, spent_on, cost, category })),
+        }),
+      }, ...(db.archive || [])];
+      db.expenses = [];
+      if (removeSeniors) db.members = db.members.filter((m) => m.class !== 'Senior' || m.is_treasurer);
+      const UP = { Junior: 'Senior', Sophomore: 'Junior', Freshman: 'Sophomore' };
+      if (moveUp) db.members.forEach((m) => { if (UP[m.class]) m.class = UP[m.class]; });
+      db.members.forEach((m) => { m.paid = false; });
+      s.term = term;
+      save();
+    },
 
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };

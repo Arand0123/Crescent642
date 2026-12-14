@@ -47,7 +47,12 @@ export function supabaseBackend(url, key) {
         db.rpc('dues_pool').then(ok),
       ]);
       const me = members.find((m) => m.email === user.email) || null;
-      return { settings, me, members, expenses, poolDollars: Number(pool) || 0 };
+      // Past terms: treasurers only (others get none). Tolerates new-term.sql not being run yet.
+      const archive = me?.is_treasurer
+        ? await db.from('term_archive').select('id, term, closed_at, snapshot').order('closed_at', { ascending: false })
+            .then((r) => (r.error ? [] : r.data))
+        : [];
+      return { settings, me, members, expenses, archive, poolDollars: Number(pool) || 0 };
     },
 
     addExpense: async (e) => ok(await db.from('expenses').insert(e)),
@@ -56,6 +61,8 @@ export function supabaseBackend(url, key) {
     addMember: async (m) => ok(await db.from('members').insert({ ...m, email: (m.email || '').trim().toLowerCase() || null })),
     updateMember: async (id, patch) => ok(await db.from('members').update(patch).eq('id', id)),
     removeMember: async (id) => ok(await db.from('members').delete().eq('id', id)),
+    startNewTerm: async ({ term, removeSeniors, moveUp }) =>
+      ok(await db.rpc('start_new_term', { new_term: term, remove_seniors: !!removeSeniors, move_up: !!moveUp })),
 
     subscribe(onChange) {
       let t;

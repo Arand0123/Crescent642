@@ -3,6 +3,7 @@ import './styles.css';
 
 import { CATEGORIES, CLASSES, toCents } from './lib/ledger.js';
 import { esc, money } from './lib/format.js';
+import { download, fileName, termCsv } from './lib/csv.js';
 import { demoBackend } from './data/demo.js';
 import { memberView } from './views/member.js';
 import { logoMark } from './views/components.js';
@@ -145,14 +146,16 @@ function render() {
 // Keep half-typed form values and focus through live re-renders.
 function snapshot() {
   const vals = {};
-  root.querySelectorAll('[data-keep]').forEach((el) => (vals[el.id] = el.value));
+  root.querySelectorAll('[data-keep]').forEach((el) => (vals[el.id] = el.type === 'checkbox' ? el.checked : el.value));
   const a = document.activeElement;
   return { vals, focus: a?.id, sel: a && 'selectionStart' in a ? [a.selectionStart, a.selectionEnd] : null };
 }
 function restore({ vals, focus, sel }) {
   for (const [id, v] of Object.entries(vals)) {
     const el = document.getElementById(id);
-    if (el && v !== '') el.value = v;
+    if (!el) continue;
+    if (el.type === 'checkbox') el.checked = v;
+    else if (v !== '') el.value = v;
   }
   const f = focus && document.getElementById(focus);
   if (f) {
@@ -215,6 +218,7 @@ function friendly(e) {
   const m = String(e?.message || e);
   if (/not on the chapter roster|signups not allowed|hook/i.test(m)) return "That email isn't on the chapter roster. Ask your treasurer to add you.";
   if (/rate limit|too many/i.test(m)) return 'Too many sign-in emails just now. Wait a few minutes and try again.';
+  if (/start_new_term|term_archive/i.test(m)) return 'Run supabase/new-term.sql in Supabase first, then try again.';
   if (/duplicate key|already on the roster/i.test(m)) return 'That email is already on the roster.';
   if (/row-level security|permission|treasurer can/i.test(m)) return 'Only the treasurer can make changes.';
   if (/at least one treasurer/i.test(m)) return 'The chapter needs at least one treasurer.';
@@ -247,6 +251,14 @@ root.addEventListener('click', async (e) => {
   if (d.paid) {
     const m = members.find((x) => x.id === d.paid);
     act(() => api.updateMember(m.id, { paid: !m.paid }), `${m.name} marked ${m.paid ? 'unpaid' : 'paid'}`);
+    return;
+  }
+  if (d.download) {
+    const { settings, members, expenses, archive = [] } = state.data;
+    const t = d.download === 'current'
+      ? { chapter: settings.chapter, term: settings.term, dues: settings.dues, budget: settings.budget, members, expenses }
+      : archive.find((x) => x.id === d.download)?.snapshot;
+    if (t) { download(fileName(t.chapter, t.term), termCsv(t)); toast(`Downloaded ${t.term}`); }
     return;
   }
   if (d.rename) {
@@ -289,8 +301,9 @@ root.addEventListener('click', async (e) => {
 // Close any open "•••" menu when clicking elsewhere.
 document.addEventListener('click', (e) => {
   root.querySelectorAll('details.more[open]').forEach((el) => { if (!el.contains(e.target)) el.removeAttribute('open'); });
-  const stale = (state.pendingDelete && !e.target.closest('[data-delete]')) || (state.pendingRemove && !e.target.closest('[data-remove]'));
-  if (stale) { state.pendingDelete = state.pendingRemove = null; render(); }
+  const stale = (state.pendingDelete && !e.target.closest('[data-delete]')) || (state.pendingRemove && !e.target.closest('[data-remove]'))
+    || (state.pendingTerm && !e.target.closest('#term-form'));
+  if (stale) { state.pendingDelete = state.pendingRemove = null; state.pendingTerm = false; render(); }
 });
 
 root.addEventListener('toggle', (e) => {
@@ -347,6 +360,20 @@ root.addEventListener('submit', async (e) => {
   if (f.id === 'dues-form') {
     const dues = Object.fromEntries(CLASSES.map((c) => [c, Math.max(0, Number(v('dues-' + c)) || 0)]));
     act(() => api.saveSettings({ dues }), 'Dues updated');
+    return;
+  }
+  if (f.id === 'term-form') {
+    const term = v('nt-name').trim();
+    if (!term) return;
+    if (!state.pendingTerm) { state.pendingTerm = true; render(); return; }
+    state.pendingTerm = false;
+    const old = state.data.settings.term;
+    const ok = await act(() => api.startNewTerm({
+      term,
+      removeSeniors: document.getElementById('nt-seniors')?.checked,
+      moveUp: document.getElementById('nt-moveup')?.checked,
+    }), `${old} is saved. ${term} has started.`);
+    if (ok) ['nt-name', 'nt-seniors', 'nt-moveup'].forEach((id) => { const el = document.getElementById(id); if (el) { el.value = ''; el.checked = false; } });
     return;
   }
   if (f.id === 'budget-form') {

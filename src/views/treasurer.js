@@ -203,5 +203,51 @@ export function settingsView(state) {
         <p class="hint" id="budget-sum"></p>
         <button class="btn">Save budget</button>
       </form>
-    </div>`;
+    </div>
+    ${termsBlock(state)}`;
+}
+
+/** Close the current term and keep finished ones to download. */
+function termsBlock(state) {
+  const { settings, members, archive = [] } = state.data;
+  const seniorsLeaving = members.filter((m) => m.class === 'Senior' && !m.is_treasurer).length;
+  const seniorTreasurers = members.filter((m) => m.class === 'Senior' && m.is_treasurer).length;
+  const armed = state.pendingTerm;
+  const stats = (t) => {
+    const s = t.snapshot || {};
+    const dues = (cls) => toCents(s.dues?.[cls]);
+    const pool = (s.members || []).reduce((a, m) => a + dues(m.class), 0);
+    const spent = (s.expenses || []).reduce((a, e) => a + toCents(e.cost), 0);
+    const paid = (s.members || []).filter((m) => m.paid).length;
+    return `${(s.members || []).length} brothers · ${paid} paid · <span class="out">${money(spent, true)} spent</span> of ${money(pool, true)}`;
+  };
+  const closed = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return `
+    <section class="block">
+      <div class="block-h"><h2>Terms</h2><p>Nothing is lost when a term ends: each one is saved below and can be downloaded.</p></div>
+      <div class="pair">
+        <form id="term-form" class="panel form${armed ? ' armed' : ''}">
+          <h2>Start a new term</h2>
+          <p class="hint">This closes <b>${esc(settings.term)}</b>: it saves a copy, clears the expense list and marks everyone unpaid. Dues and budgets carry over; change them above afterwards.</p>
+          <label>New term name<input id="nt-name" data-keep required maxlength="40" placeholder="Fall 2027" autocomplete="off"></label>
+          <label class="check"><input type="checkbox" id="nt-seniors" data-keep><span>Remove Seniors who graduated<i>${seniorsLeaving} brother${seniorsLeaving === 1 ? '' : 's'}${seniorTreasurers ? ` · treasurers stay on the roster` : ''}</i></span></label>
+          <label class="check"><input type="checkbox" id="nt-moveup" data-keep><span>Move everyone else up a class<i>Freshman → Sophomore → Junior → Senior. Usually only when fall starts.</i></span></label>
+          <button class="btn ${armed ? 'danger' : 'primary'}" ${state.busy ? 'disabled' : ''}>${armed ? `Click again to close ${esc(settings.term)}` : 'Start the new term'}</button>
+          ${armed ? '<p class="hint">This can\'t be undone, but the old term stays saved under Past terms.</p>' : ''}
+        </form>
+        <div>
+          <h2 class="sub-h">Past terms</h2>
+          <div class="pastterms">
+            ${archive.length ? archive.map((t) => `<div class="pt">
+              <div><b>${esc(t.term)}</b><small>Closed ${closed(t.closed_at)} · ${stats(t)}</small></div>
+              <button class="btn small" data-download="${esc(t.id)}">Download</button>
+            </div>`).join('') : '<p class="empty">No finished terms yet. They appear here once you start a new term.</p>'}
+            <div class="pt current">
+              <div><b>${esc(settings.term)}</b><small>Current term · download a backup any time</small></div>
+              <button class="btn small" data-download="current">Download</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`;
 }
