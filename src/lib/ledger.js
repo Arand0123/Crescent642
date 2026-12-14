@@ -3,15 +3,18 @@
 export const CLASSES = ['Senior', 'Junior', 'Sophomore', 'Freshman'];
 
 export const CATEGORIES = [
-  { key: 'Housing', label: 'Housing', color: 'var(--c-housing)' },
+  { key: 'Housing', label: 'Housing fees (805)', color: 'var(--c-housing)' },
   { key: 'Social', label: 'Social', color: 'var(--c-social)' },
   { key: 'Rush', label: 'Rush', color: 'var(--c-rush)' },
   { key: 'Brotherhood', label: 'Brotherhood', color: 'var(--c-brotherhood)' },
   { key: 'Mardi Gras', label: 'Mardi Gras', color: 'var(--c-mardigras)' },
+  { key: 'Senior Week', label: 'Senior Week', color: 'var(--c-seniorweek)' },
   { key: 'Misc', label: 'Misc', color: 'var(--c-misc)' },
 ];
 
-export const categoryOf = (key) => CATEGORIES.find((c) => c.key === key) || CATEGORIES[5];
+const MISC = CATEGORIES.find((c) => c.key === 'Misc');
+/** Anything unrecognised counts as Misc (looked up by key, not position). */
+export const categoryOf = (key) => CATEGORIES.find((c) => c.key === key) || MISC;
 
 export const toCents = (dollars) => Math.round((Number(dollars) || 0) * 100);
 

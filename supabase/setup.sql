@@ -11,14 +11,14 @@ create table if not exists public.settings (
   chapter text not null default 'Our Chapter',
   term text not null default 'Spring 2027',
   dues jsonb not null default '{"Senior":0,"Junior":0,"Sophomore":0,"Freshman":0}',
-  budget jsonb not null default '{"Housing":0,"Social":0,"Rush":0,"Brotherhood":0,"Mardi Gras":0,"Misc":0}'
+  budget jsonb not null default '{"Housing":0,"Social":0,"Rush":0,"Brotherhood":0,"Mardi Gras":0,"Senior Week":0,"Misc":0}'
 );
 insert into public.settings (id) values (1) on conflict (id) do nothing;
 
 create table if not exists public.members (
   id uuid primary key default gen_random_uuid(),
   name text not null,
-  email text not null unique check (email = lower(email)),
+  email text unique check (email = lower(email)),  -- may be blank until collected; he can't sign in until it's set
   class text not null check (class in ('Senior','Junior','Sophomore','Freshman')),
   paid boolean not null default false,
   is_treasurer boolean not null default false,
@@ -30,9 +30,24 @@ create table if not exists public.expenses (
   name text not null,
   spent_on date not null,
   cost numeric(10,2) not null check (cost > 0),
-  category text not null check (category in ('Housing','Social','Rush','Brotherhood','Mardi Gras','Misc')),
+  category text not null,
   created_at timestamptz not null default now()
 );
+
+-- ---------- Changes for existing databases (safe to re-run) ----------
+-- Brothers can be on the roster before their email is collected.
+alter table public.members alter column email drop not null;
+
+-- The seven expense categories. Re-created here so older databases pick up new ones.
+alter table public.expenses drop constraint if exists expenses_category_check;
+alter table public.expenses add constraint expenses_category_check
+  check (category in ('Housing','Social','Rush','Brotherhood','Mardi Gras','Senior Week','Misc'));
+
+-- Every category has a budget entry.
+update public.settings set budget = budget || '{"Senior Week":0}'::jsonb
+  where not (budget ? 'Senior Week');
+alter table public.settings alter column budget set default
+  '{"Housing":0,"Social":0,"Rush":0,"Brotherhood":0,"Mardi Gras":0,"Senior Week":0,"Misc":0}'::jsonb;
 
 -- ---------- Helper functions ----------
 create or replace function public.my_email() returns text

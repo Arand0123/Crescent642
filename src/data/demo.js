@@ -36,7 +36,7 @@ function seed() {
       chapter: 'Sample Chapter',
       term: 'Fall 2026',
       dues: { Senior: 1500, Junior: 1350, Sophomore: 1200, Freshman: 1000 },
-      budget: { Housing: 10100, Social: 14000, Rush: 5000, Brotherhood: 3900, 'Mardi Gras': 6000, Misc: 11500 },
+      budget: { Housing: 10100, Social: 14000, Rush: 5000, Brotherhood: 3900, 'Mardi Gras': 6000, 'Senior Week': 2500, Misc: 9000 },
     },
     members,
     expenses: [

@@ -25,6 +25,7 @@
   --c-rush: light-dark(#e0852f, #f0a45c);
   --c-brotherhood: light-dark(#2d6cb5, #6aa5ec);
   --c-mardigras: light-dark(#7a4fbb, #ad8be6);
+  --c-seniorweek: light-dark(#138a8f, #4cc3c8);
   --c-misc: light-dark(#8b958f, #7e8983);
 }
 :root[data-theme='light'] { color-scheme: light; }
