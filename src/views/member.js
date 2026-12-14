@@ -1,6 +1,6 @@
 import { categoryOf, duesFor, newestFirst, shareOf, sum, toCents, totalsByCategory } from '../lib/ledger.js';
 import { esc, money, pct } from '../lib/format.js';
-import { byMonth, catBar, catLine, catList, dateCell, filterNote, scheduled } from './components.js';
+import { byMonth, catBar, catLine, catList, dateCell, filterNote, moneyKey, scheduled } from './components.js';
 
 /**
  * A brother's statement: whether he's paid, what's left of his dues, how his
@@ -29,9 +29,9 @@ export function memberView(state) {
     <div class="tr tx">
       ${dateCell(e.spent_on)}
       <span class="desc">${esc(e.name)}${scheduled(e)}${catLine(e, ` · chapter paid ${money(toCents(e.cost), true)}`)}</span>
-      <span class="num strong">−${money(share(e))}<small class="sm-only">${money(balance.get(e.id))} left</small></span>
-      <span class="num bal hide-sm ${balance.get(e.id) < 0 ? 'neg' : ''}">${money(balance.get(e.id))}</span>
-    </div>`);
+      <span class="num strong out">−${money(share(e))}<small class="sm-only in ${balance.get(e.id) < 0 ? 'neg' : ''}">${money(balance.get(e.id))} left</small></span>
+      <span class="num bal in hide-sm ${balance.get(e.id) < 0 ? 'neg' : ''}">${money(balance.get(e.id))}</span>
+    </div>`, (items) => `−${money(items.reduce((a, e) => a + share(e), 0))}`);
 
   const notice = me.paid
     ? `<div class="notice ok"><span class="notice-icon">✓</span><p><b>Your dues are paid.</b> Thanks. Everything below is what they're covering.</p></div>`
@@ -49,7 +49,7 @@ export function memberView(state) {
       <div class="me-side">
         <div class="trio">
           <div><span>Your dues</span><b>${money(dues)}</b></div>
-          <div><span>Your share so far</span><b>−${money(spent)}</b></div>
+          <div><span>Your share so far</span><b class="out">−${money(spent)}</b></div>
           <div><span>Used</span><b>${pct(dues ? (spent / dues) * 100 : 0)}</b></div>
         </div>
       <details class="how"${state.howOpen ? ' open' : ''}>
@@ -70,11 +70,11 @@ export function memberView(state) {
       </section>
 
       <section class="block me-statement">
-        <div class="block-h"><h2>Statement</h2>${filterNote(f)}</div>
+        <div class="block-h"><h2>Statement</h2>${filterNote(f) || moneyKey('Left of your dues')}</div>
         <div class="table txs mine">
           <div class="th"><span>Date</span><span>Expense</span><span class="num">Your share</span><span class="num hide-sm">Balance</span></div>
           ${rows || `<p class="empty">${f === 'all' ? 'Nothing spent yet this term. Expenses show up here as the treasurer logs them.' : 'Nothing in this category yet.'}</p>`}
-          ${f === 'all' ? `<div class="tr tx opening"><span class="date"></span><span class="desc">Term dues<small>${esc(settings.term || '')} · ${esc(me.class)}</small></span><span class="num strong">${money(dues)}<small class="sm-only">starting balance</small></span><span class="num bal hide-sm">${money(dues)}</span></div>` : ''}
+          ${f === 'all' ? `<div class="tr tx opening"><span class="date"></span><span class="desc">Term dues<small>${esc(settings.term || '')} · ${esc(me.class)}</small></span><span class="num strong in">${money(dues)}<small class="sm-only">starting balance</small></span><span class="num bal in hide-sm">${money(dues)}</span></div>` : ''}
         </div>
       </section>
     </div>`;

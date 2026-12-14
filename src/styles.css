@@ -168,7 +168,9 @@ button.tr.on { background: var(--panel); box-shadow: inset 3px 0 0 var(--ink); }
 .barcell { display: grid; gap: 4px; }
 .barcell .meter { margin-top: 0; }
 .barcell small { font-size: 12.5px; color: var(--mute); }
-.month { padding: 22px 0 7px; border-bottom: 1px solid var(--ink); font-weight: 750; font-stretch: 85%; font-size: 16px; }
+.month { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 22px 0 7px; border-bottom: 1px solid var(--ink); font-weight: 750; font-stretch: 85%; font-size: 16px; }
+.month b { font-size: 15px; font-weight: 750; font-stretch: 90%; }
+.month .m-name { margin-left: 0; font-size: 16px; font-weight: 750; font-stretch: 85%; color: var(--ink); }
 .month span { margin-left: 6px; font-weight: 500; font-stretch: 100%; font-size: 13.5px; color: var(--mute); }
 .date { display: grid; justify-items: start; line-height: 1.1; font-size: 12.5px; color: var(--mute); }
 .date b { font-size: 22px; font-weight: 800; font-stretch: 72%; color: var(--ink); }
@@ -377,3 +379,30 @@ input:focus, select:focus { outline: none; border-color: var(--emerald-2); box-s
   .split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .form label.line { grid-template-columns: minmax(0, 1fr) 120px; }
 }
+
+/* ---------- Colour coding ----------
+   Red is money going out (and over budget / not paid); green is money left (and paid). */
+.out { color: var(--bad); }
+.in { color: var(--good); }
+.num.in, .bal.in { font-weight: 600; }
+.ctag {
+  display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 3px;
+  font-size: 12px; font-weight: 650; line-height: 1.5; vertical-align: 1px;
+  background: color-mix(in srgb, var(--c) 16%, transparent); color: color-mix(in srgb, var(--c) 78%, var(--ink));
+}
+.key { display: flex; gap: 14px; margin: 0; font-size: 13px; color: var(--mute); }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.k { width: 9px; height: 9px; border-radius: 50%; }
+.k.out { background: var(--bad); }
+.k.in { background: var(--good); }
+
+/* ---------- Tab row with the light/dark switch ---------- */
+.tabrow { display: flex; align-items: center; gap: 10px; }
+.tabrow .tabs { flex: 1; }
+.theme-btn {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 4px;
+  border: 1px solid rgb(255 255 255 / 30%); border-radius: 50%; background: transparent; color: #fff; cursor: pointer;
+}
+.theme-btn:hover { background: rgb(255 255 255 / 12%); }
+.theme-btn svg { width: 18px; height: 18px; fill: currentColor; stroke: currentColor; }
+.theme-btn svg path[d^="M20.5"] { stroke: none; }

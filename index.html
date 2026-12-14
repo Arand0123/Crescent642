@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0a4a32" />
     <title>Chapter Dues</title>
+    <script>
+      // Apply a saved light/dark choice before the page draws, so there's no flash.
+      try { var t = localStorage.getItem('ledger-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a4a32'/%3E%3Cpath transform='translate(0.8 -0.3)' fill='%23fff' d='M14.47%205.61%20A10.5%2010.5%200%201%200%2025.91%2019.47%20A9.0%209.0%200%200%201%2014.47%205.61Z'/%3E%3C/svg%3E" />
   </head>
   <body>

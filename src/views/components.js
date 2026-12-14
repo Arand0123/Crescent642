@@ -16,7 +16,7 @@ export function catBar(totals, base, active = 'all') {
       style="width:${(totals[c.key] / scale) * 100}%;background:${c.color}" title="${esc(c.label)}: ${money(totals[c.key])}" aria-label="Show ${esc(c.label)}"></button>`)
     .join('');
   return `<div class="catbar" role="group" aria-label="Spending by category">${segs}</div>
-    <div class="catbar-ends"><span>${money(used, true)} spent</span><span>${money(base, true)}</span></div>`;
+    <div class="catbar-ends"><span class="out">${money(used, true)} spent</span><span>${money(base, true)} total</span></div>`;
 }
 
 /**
@@ -41,7 +41,7 @@ export function budgetTable(chapter, budget, { pool = 0, active = 'all' } = {}) 
     const b = cap(c.key), s = chapter[c.key] || 0, over = b > 0 && s > b;
     const bar = b ? meter(s, b, over ? 'var(--bad)' : c.color) : '<span class="muted">no budget</span>';
     const name = `<span class="cat"><i class="sw" style="background:${c.color}"></i>${esc(c.label)}</span>`;
-    const cells = `${name}<span class="num">${b ? money(b, true) : '—'}</span><span class="num">${money(s, true)}</span><span class="num ${over ? 'neg' : ''}">${b ? (over ? '−' + money(s - b, true) : money(b - s, true)) : '—'}</span><span class="hide-sm barcell">${bar}</span>`;
+    const cells = `${name}<span class="num">${b ? money(b, true) : '—'}</span><span class="num ${s ? 'out' : ''}">${money(s, true)}</span><span class="num ${over ? 'neg' : b ? 'in' : ''}">${b ? (over ? '−' + money(s - b, true) : money(b - s, true)) : '—'}</span><span class="hide-sm barcell">${bar}</span>`;
     return `<button class="tr${active === c.key ? ' on' : ''}" data-filter="${esc(c.key)}" aria-pressed="${active === c.key}">${cells}</button>`;
   }).join('');
   const totalB = CATEGORIES.reduce((a, c) => a + cap(c.key), 0);
@@ -67,7 +67,7 @@ export function catList(chapter, budget, { mine, dues, active = 'all' }) {
       ? `chapter ${money(s, true)} of ${money(b, true)}${over ? ` · <b class="neg">${money(s - b, true)} over</b>` : ''}`
       : (s ? `chapter ${money(s, true)} · no budget` : 'no budget set');
     return `<li><button class="catrow${active === c.key ? ' on' : ''}" data-filter="${esc(c.key)}" aria-pressed="${active === c.key}">
-      <span class="cr-top"><span class="cat"><i class="sw" style="background:${c.color}"></i>${esc(c.label)}</span><b>${money(m)}</b></span>
+      <span class="cr-top"><span class="cat"><i class="sw" style="background:${c.color}"></i>${esc(c.label)}</span><b class="out">${money(m)}</b></span>
       ${b ? meter(s, b, over ? 'var(--bad)' : c.color) : '<div class="meter"></div>'}
       <span class="cr-sub">${pct(dues ? (m / dues) * 100 : 0)} of your dues · ${chap}</span>
     </button></li>`;
@@ -87,23 +87,31 @@ export function dateCell(iso) {
 
 export const scheduled = (e) => (e.spent_on > todayISO() ? '<span class="tag">Scheduled</span>' : '');
 
-export const catLine = (e, extra = '') => {
-  const c = categoryOf(e.category);
-  return `<small><i class="sw" style="background:${c.color}"></i>${esc(c.label)}${extra}</small>`;
+/** A category as a tinted tag in its own colour. */
+export const catTag = (key) => {
+  const c = categoryOf(key);
+  return `<span class="ctag" style="--c:${c.color}">${esc(c.label)}</span>`;
 };
 
+export const catLine = (e, extra = '') => `<small>${catTag(e.category)}${extra}</small>`;
+
+/** Key for the colour coding. */
+export const moneyKey = (leftLabel = 'Left') =>
+  `<p class="key"><span><i class="k out"></i>Money out</span><span><i class="k in"></i>${leftLabel}</span></p>`;
+
 /** Month separator rows for a newest-first list. */
-export function byMonth(list, row) {
-  let last = '';
-  return list.map((e) => {
+/** Month separator rows for a newest-first list; total(items) adds that month's total on the right. */
+export function byMonth(list, row, total) {
+  const months = new Map();
+  for (const e of list) {
     const key = String(e.spent_on).slice(0, 7);
-    let head = '';
-    if (key !== last) {
-      last = key;
-      const d = new Date(key + '-01T12:00:00');
-      head = `<div class="month">${isNaN(d) ? esc(key) : d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>`;
-    }
-    return head + row(e);
+    if (!months.has(key)) months.set(key, []);
+    months.get(key).push(e);
+  }
+  return [...months].map(([key, items]) => {
+    const d = new Date(key + '-01T12:00:00');
+    const name = isNaN(d) ? esc(key) : d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    return `<div class="month"><span class="m-name">${name}</span>${total ? `<b class="out">${total(items)}</b>` : ''}</div>` + items.map(row).join('');
   }).join('');
 }
 

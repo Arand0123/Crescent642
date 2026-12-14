@@ -55,10 +55,33 @@ function shell(body) {
           </div>
           ${api.mode === 'live' ? `<div class="who"><span>${esc(state.user?.email)}</span><button class="link" data-action="signout">Sign out</button></div>` : ''}
         </div>
-        ${tabs.length > 1 ? `<nav class="tabs" role="tablist">${tabs.map((t) => `<button role="tab" data-tab="${t.id}" aria-selected="${state.tab === t.id}">${t.label}</button>`).join('')}</nav>` : ''}
+        <div class="tabrow">
+          <nav class="tabs" role="tablist">${tabs.map((t) => `<button role="tab" data-tab="${t.id}" aria-selected="${state.tab === t.id}">${t.label}</button>`).join('')}</nav>
+          ${themeButton()}
+        </div>
       </div>
     </header>
     <main class="wrap">${body}</main>`;
+}
+
+// ---------- Light / dark ----------
+// Follows the device until someone picks; the choice is remembered on that device.
+const THEME_KEY = 'ledger-theme';
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+const theme = () => document.documentElement.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem(THEME_KEY, t); } catch {}
+  render();
+}
+darkQuery.addEventListener?.('change', () => { if (!document.documentElement.dataset.theme) render(); });
+
+const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><g stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg>';
+const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z"/></svg>';
+function themeButton() {
+  const dark = theme() === 'dark';
+  const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  return `<button class="theme-btn" data-action="theme" aria-label="${label}" title="${label}">${dark ? SUN : MOON}</button>`;
 }
 
 function demoBar() {
@@ -211,6 +234,7 @@ root.addEventListener('click', async (e) => {
   if (d.action === 'signout') { await api.signOut(); state.user = null; state.data = null; state.phase = 'signin'; render(); return; }
   if (d.action === 'back') { state.phase = 'signin'; render(); return; }
   if (d.action === 'retry') { state.phase = 'loading'; render(); refresh(); return; }
+  if (d.action === 'theme') { setTheme(theme() === 'dark' ? 'light' : 'dark'); return; }
   if (d.action === 'reset') { api.reset(); toast('Demo data reset'); return; }
 
   const members = state.data?.members || [];

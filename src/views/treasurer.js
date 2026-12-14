@@ -1,6 +1,6 @@
 import { CATEGORIES, CLASSES, categoryOf, collection, duesFor, newestFirst, plural, shareOf, sum, toCents, totalsByCategory } from '../lib/ledger.js';
 import { esc, money, pct, todayISO } from '../lib/format.js';
-import { budgetTable, byMonth, catBar, catLine, dateCell, filterNote, meter, scheduled, summary } from './components.js';
+import { budgetTable, byMonth, catBar, catLine, dateCell, filterNote, meter, moneyKey, scheduled, summary } from './components.js';
 
 /** Treasurer: the chapter's statement, budget vs actual, logging, every expense. */
 export function ledgerView(state) {
@@ -19,10 +19,10 @@ export function ledgerView(state) {
       ${dateCell(e.spent_on)}
       <span class="desc">${esc(e.name)}${scheduled(e)}${catLine(e, ` · ${pct(pool ? (cost / pool) * 100 : 0)} of dues`)}</span>
       <span class="num hide-sm per">Sr ${money(shareOf(cost, sr, pool))}<br>Fr ${money(shareOf(cost, fr, pool))}</span>
-      <span class="num strong">${money(cost)}</span>
+      <span class="num strong out">${money(cost)}</span>
       <button class="icon${armed ? ' armed' : ''}" data-delete="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${armed ? 'Delete?' : '✕'}</button>
     </div>`;
-  });
+  }, (items) => money(items.reduce((a, e) => a + toCents(e.cost), 0)));
 
   return `
     <section class="head">
@@ -35,11 +35,11 @@ export function ledgerView(state) {
       <div class="head-side">
         ${summary([
           { label: `Dues on the roster`, value: money(pool) },
-          { label: `Spent on ${expenses.length} expense${expenses.length === 1 ? '' : 's'}`, value: `−${money(spent)}` },
-          { label: 'Left', value: money(left), cls: left < 0 ? 'neg' : '', total: true },
+          { label: `Spent on ${expenses.length} expense${expenses.length === 1 ? '' : 's'}`, value: `−${money(spent)}`, cls: 'out' },
+          { label: 'Left', value: money(left), cls: left < 0 ? 'neg' : 'in', total: true },
         ])}
         <div class="collect">
-          <div class="collect-h"><span>Collected</span><b>${money(col.paid, true)}<i> of ${money(col.total, true)}</i></b></div>
+          <div class="collect-h"><span>Collected</span><b class="in">${money(col.paid, true)}<i> of ${money(col.total, true)}</i></b></div>
           ${meter(col.paid, col.total)}
           <p>${col.paidCount} of ${members.length} paid${col.owed ? ` · <span class="neg">${money(col.owed, true)} to collect</span>` : ''}</p>
         </div>
@@ -67,7 +67,7 @@ export function ledgerView(state) {
     </div>
 
     <section class="block">
-      <div class="block-h"><h2>Expenses</h2>${filterNote(f)}</div>
+      <div class="block-h"><h2>Expenses</h2>${filterNote(f) || moneyKey('Left in budget')}</div>
       <div class="table txs">
         <div class="th"><span>Date</span><span>Expense</span><span class="num hide-sm">Per brother</span><span class="num">Cost</span><span></span></div>
         ${rows || `<p class="empty">${f === 'all' ? 'Nothing logged yet. Add the first expense and every brother\'s statement updates on its own.' : 'Nothing in this category yet.'}</p>`}
