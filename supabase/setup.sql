@@ -78,6 +78,15 @@ drop trigger if exists keep_a_treasurer on public.members;
 create trigger keep_a_treasurer before update or delete on public.members
   for each row execute function public.keep_a_treasurer();
 
+-- ---------- Table access ----------
+-- Newer Supabase projects don't expose new tables to the API by default.
+-- Signed-in users get table access here; the security rules below still
+-- decide which rows each person can see or change. Signed-out visitors get nothing.
+grant usage on schema public to authenticated;
+grant select, update on public.settings to authenticated;
+grant select, insert, update, delete on public.members, public.expenses to authenticated;
+revoke all on public.settings, public.members, public.expenses from anon;
+
 -- ---------- Security rules ----------
 alter table public.settings enable row level security;
 alter table public.members  enable row level security;
