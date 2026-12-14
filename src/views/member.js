@@ -14,7 +14,6 @@ export function memberView(state) {
   const spent = sum(mine);
   const left = dues - spent;
   const f = state.filter;
-  const rate = pool ? (dues / pool) * 100 : 0;
 
   // Running balance, oldest first; shown newest first.
   const newest = newestFirst(expenses);
@@ -54,8 +53,7 @@ export function memberView(state) {
       </div>
       <aside class="how">
         <h3>How your share is figured</h3>
-        <p>You pay <b>${rate < 10 ? rate.toFixed(2) + '%' : pct(rate)}</b> of every chapter expense: your ${money(dues, true)} dues out of ${money(pool, true)} for the whole chapter.</p>
-        <div class="how-eg"><span>A $1,000 expense costs you</span><b>${money(shareOf(100000, dues, pool))}</b></div>
+        <p>Every chapter expense is split between the brothers based on how much each one pays in dues. The more you pay in dues, the bigger your share of each expense.</p>
         <p class="muted">Classes pay different dues, so they pay different amounts, but every brother uses up the same share of his own dues.</p>
       </aside>
     </section>

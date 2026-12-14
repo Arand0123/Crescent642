@@ -246,10 +246,7 @@ button.tr.on { background: var(--panel); box-shadow: inset 3px 0 0 var(--ink); }
 .how { background: var(--panel); border-radius: 6px; padding: clamp(20px, 2.4vw, 26px); }
 .how h3 { font-size: 21px; margin-bottom: 8px; }
 .how p { margin: 0; font-size: 15px; line-height: 1.5; }
-.how p b { color: var(--good); font-size: 17px; }
 .how .muted { margin-top: 12px; font-size: 13.5px; line-height: 1.45; }
-.how-eg { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 14px; padding: 12px 0; border-block: 1px solid var(--line); font-size: 14.5px; }
-.how-eg b { font-size: 22px; font-weight: 800; font-stretch: 80%; }
 
 .me-body { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); grid-template-areas: 'stmt cats'; gap: clamp(28px, 5vw, 64px); align-items: start; }
 .me-statement { grid-area: stmt; }
@@ -353,7 +350,6 @@ input:focus, select:focus { outline: none; border-color: var(--emerald-2); box-s
   .trio div { padding-left: 10px; }
   .trio b { font-size: 18px; }
   .trio span { font-size: 12px; }
-  .how-eg { font-size: 14px; }
   .budget { --cols: minmax(0, 1.4fr) repeat(3, minmax(0, 0.8fr)); column-gap: 10px; }
   .txs { --cols: 34px minmax(0, 1fr) auto 34px; column-gap: 10px; }
   .txs.mine { --cols: 34px minmax(0, 1fr) auto; column-gap: 12px; }
