@@ -1,0 +1,328 @@
+import '@fontsource-variable/inter';
+import '@fontsource/libre-franklin/700.css';
+import '@fontsource/libre-franklin/800.css';
+import './styles.css';
+
+import { CATEGORIES, CLASSES, toCents } from './lib/ledger.js';
+import { esc, money } from './lib/format.js';
+import { demoBackend } from './data/demo.js';
+import { memberView } from './views/member.js';
+import { ledgerView, expensePreview, rosterView, settingsView } from './views/treasurer.js';
+
+const URL_ = import.meta.env.VITE_SUPABASE_URL;
+const KEY_ = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const api = URL_ && KEY_
+  ? (await import('./data/supabase.js')).supabaseBackend(URL_, KEY_)
+  : demoBackend();
+
+const root = document.getElementById('app');
+const state = {
+  phase: 'loading', // loading | signin | sent | offroster | ready | error
+  user: null,
+  data: null,
+  error: '',
+  tab: sessionStorage.getItem('ledger-tab') || 'mine',
+  filter: 'all',
+  search: '',
+  rosterFilter: 'all',
+  lastCategory: 'Social',
+  pendingDelete: null,
+  pendingRemove: null,
+  busy: false,
+  sentTo: '',
+};
+
+// ---------- Rendering ----------
+
+const isTreasurer = () => !!state.data?.me?.is_treasurer;
+const TABS = [
+  { id: 'mine', label: 'My dues' },
+  { id: 'ledger', label: 'Ledger', treasurer: true },
+  { id: 'roster', label: 'Roster', treasurer: true },
+  { id: 'settings', label: 'Settings', treasurer: true },
+];
+
+function shell(body) {
+  const s = state.data?.settings;
+  const tabs = TABS.filter((t) => !t.treasurer || isTreasurer());
+  return `
+    ${api.mode === 'demo' ? demoBar() : ''}
+    <header class="band">
+      <div class="wrap">
+        <div class="hd">
+          <div class="brand">
+            <span class="mark" aria-hidden="true">${esc(initials(s?.chapter))}</span>
+            <div><h1>${esc(s?.chapter || 'Chapter')} <span>Dues</span></h1><p>${esc(s?.term || '')}</p></div>
+          </div>
+          ${api.mode === 'live' ? `<div class="who"><span>${esc(state.user?.email)}</span><button class="link" data-action="signout">Sign out</button></div>` : ''}
+        </div>
+        ${tabs.length > 1 ? `<nav class="tabs" role="tablist">${tabs.map((t) => `<button role="tab" data-tab="${t.id}" aria-selected="${state.tab === t.id}">${t.label}</button>`).join('')}</nav>` : ''}
+      </div>
+    </header>
+    <main class="wrap">${body}</main>`;
+}
+
+const initials = (name) =>
+  String(name || 'C').split(/\s+/).filter((w) => /^[A-Z]/i.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'C';
+
+function demoBar() {
+  const opts = api.allMembers()
+    .map((m) => `<option value="${esc(m.email)}"${m.email === api.viewAs ? ' selected' : ''}>${esc(m.name)}${m.is_treasurer ? ' (treasurer)' : ` · ${m.class}`}</option>`)
+    .join('');
+  return `<div class="demo"><div class="wrap"><b>Demo</b><span class="hide-sm">Sample data in this browser. Connect Supabase to go live.</span>
+    <label><span>Viewing as</span> <select id="view-as">${opts}</select></label><button class="link" data-action="reset">Reset</button></div></div>`;
+}
+
+function authCard(inner) {
+  return `<div class="auth"><div class="auth-card"><span class="mark big" aria-hidden="true">$</span>${inner}</div></div>`;
+}
+
+function render() {
+  const keep = snapshot();
+  let html;
+  switch (state.phase) {
+    case 'loading':
+      html = `<div class="auth"><div class="spinner" aria-label="Loading"></div></div>`;
+      break;
+    case 'signin':
+      html = authCard(`
+        <h1>Chapter Dues</h1>
+        <p>Sign in with the email your treasurer put on the roster. We'll send you a link, so there's no password.</p>
+        <form id="signin-form" class="form">
+          <label class="sr" for="signin-email">Email</label>
+          <input id="signin-email" type="email" required autocomplete="email" placeholder="you@school.edu">
+          <button class="btn primary" ${state.busy ? 'disabled' : ''}>${state.busy ? 'Sending…' : 'Email me a sign-in link'}</button>
+        </form>`);
+      break;
+    case 'sent':
+      html = authCard(`
+        <h1>Check your inbox</h1>
+        <p>We sent a sign-in link to <strong>${esc(state.sentTo)}</strong>. Open it on this device.</p>
+        <button class="link" data-action="back">Use a different email</button>`);
+      break;
+    case 'offroster':
+      html = authCard(`
+        <h1>You're not on the roster</h1>
+        <p>You're signed in as <strong>${esc(state.user?.email)}</strong>, but that email isn't on the chapter roster. Ask the treasurer to add it, then refresh.</p>
+        <button class="btn" data-action="signout">Sign out</button>`);
+      break;
+    case 'error':
+      html = authCard(`<h1>Something went wrong</h1><p>${esc(state.error)}</p><button class="btn" data-action="retry">Try again</button>`);
+      break;
+    default: {
+      // Brothers only ever get "My dues", whatever tab was open before.
+      if (!isTreasurer()) state.tab = 'mine';
+      const view = { mine: memberView, ledger: ledgerView, roster: rosterView, settings: settingsView }[state.tab] || memberView;
+      html = shell(view(state));
+    }
+  }
+  root.innerHTML = html;
+  restore(keep);
+  if (state.tab === 'ledger') expensePreview(state);
+  if (state.tab === 'settings') budgetSum();
+}
+
+// Keep half-typed form values and focus through live re-renders.
+function snapshot() {
+  const vals = {};
+  root.querySelectorAll('[data-keep]').forEach((el) => (vals[el.id] = el.value));
+  const a = document.activeElement;
+  return { vals, focus: a?.id, sel: a && 'selectionStart' in a ? [a.selectionStart, a.selectionEnd] : null };
+}
+function restore({ vals, focus, sel }) {
+  for (const [id, v] of Object.entries(vals)) {
+    const el = document.getElementById(id);
+    if (el && v !== '') el.value = v;
+  }
+  const f = focus && document.getElementById(focus);
+  if (f) {
+    f.focus();
+    try { if (sel) f.setSelectionRange(...sel); } catch {}
+  }
+}
+
+function budgetSum() {
+  const el = document.getElementById('budget-sum');
+  if (!el) return;
+  const total = CATEGORIES.reduce((a, _, i) => a + toCents(document.getElementById('budget-' + i).value), 0);
+  const pool = state.data.pool;
+  el.innerHTML = `${money(total, true)} budgeted of ${money(pool, true)} in dues` +
+    (total > pool ? ` · <span class="neg">${money(total - pool, true)} over</span>` : total < pool ? ` · ${money(pool - total, true)} unassigned` : '');
+}
+
+let toastTimer;
+function toast(msg, bad = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'on' + (bad ? ' bad' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.className = ''), 3200);
+}
+
+// ---------- Data ----------
+
+async function refresh() {
+  try {
+    const d = await api.load(state.user);
+    if (!d.me) { state.phase = 'offroster'; state.data = null; return render(); }
+    state.data = { ...d, pool: toCents(d.poolDollars) };
+    state.phase = 'ready';
+  } catch (e) {
+    state.phase = 'error';
+    state.error = e.message || String(e);
+  }
+  render();
+}
+
+async function act(fn, msg) {
+  state.busy = true;
+  state.pendingDelete = state.pendingRemove = null;
+  try {
+    await fn();
+    if (msg) toast(msg);
+    await refresh();
+    return true;
+  } catch (e) {
+    toast(friendly(e), true);
+    return false;
+  } finally {
+    state.busy = false;
+    render();
+  }
+}
+
+function friendly(e) {
+  const m = String(e?.message || e);
+  if (/duplicate key|already on the roster/i.test(m)) return 'That email is already on the roster.';
+  if (/row-level security|permission|treasurer can/i.test(m)) return 'Only the treasurer can make changes.';
+  if (/at least one treasurer/i.test(m)) return 'The chapter needs at least one treasurer.';
+  if (/fetch|network/i.test(m)) return "Couldn't reach the server. Check your connection.";
+  return m;
+}
+
+// ---------- Events ----------
+
+root.addEventListener('click', async (e) => {
+  const t = e.target.closest('button, [data-tab]');
+  if (!t) return;
+  const d = t.dataset;
+  if (d.tab) { state.tab = d.tab; state.filter = 'all'; sessionStorage.setItem('ledger-tab', d.tab); render(); scrollTo(0, 0); return; }
+  if (d.filter) { state.filter = d.filter; render(); return; }
+  if (d.roster) { state.rosterFilter = d.roster; render(); return; }
+  if (d.action === 'signout') { await api.signOut(); state.user = null; state.data = null; state.phase = 'signin'; render(); return; }
+  if (d.action === 'back') { state.phase = 'signin'; render(); return; }
+  if (d.action === 'retry') { state.phase = 'loading'; render(); refresh(); return; }
+  if (d.action === 'reset') { api.reset(); toast('Demo data reset'); return; }
+
+  const members = state.data?.members || [];
+  if (d.delete) {
+    if (state.pendingDelete !== d.delete) { state.pendingDelete = d.delete; render(); return; }
+    const ex = state.data.expenses.find((x) => x.id === d.delete);
+    act(() => api.deleteExpense(d.delete), `Removed ${ex?.name || 'expense'}`);
+    return;
+  }
+  if (d.paid) {
+    const m = members.find((x) => x.id === d.paid);
+    act(() => api.updateMember(m.id, { paid: !m.paid }), `${m.name} marked ${m.paid ? 'unpaid' : 'paid'}`);
+    return;
+  }
+  if (d.treasurer) {
+    const m = members.find((x) => x.id === d.treasurer);
+    act(() => api.updateMember(m.id, { is_treasurer: !m.is_treasurer }), m.is_treasurer ? `${m.name} is no longer a treasurer` : `${m.name} is now a treasurer`);
+    return;
+  }
+  if (d.remove) {
+    if (state.pendingRemove !== d.remove) {
+      state.pendingRemove = d.remove;
+      render();
+      root.querySelector(`[data-remove="${CSS.escape(d.remove)}"]`)?.closest('details')?.setAttribute('open', '');
+      return;
+    }
+    const m = members.find((x) => x.id === d.remove);
+    act(() => api.removeMember(m.id), `${m.name} removed from the roster`);
+  }
+});
+
+// Close any open "•••" menu when clicking elsewhere.
+document.addEventListener('click', (e) => {
+  root.querySelectorAll('details.more[open]').forEach((el) => { if (!el.contains(e.target)) el.removeAttribute('open'); });
+  const stale = (state.pendingDelete && !e.target.closest('[data-delete]')) || (state.pendingRemove && !e.target.closest('[data-remove]'));
+  if (stale) { state.pendingDelete = state.pendingRemove = null; render(); }
+});
+
+root.addEventListener('input', (e) => {
+  if (e.target.id === 'ex-cost') expensePreview(state);
+  if (e.target.id?.startsWith('budget-')) budgetSum();
+  if (e.target.id === 'search') { state.search = e.target.value; render(); }
+});
+
+root.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.id === 'ex-cat') { state.lastCategory = t.value; expensePreview(state); return; }
+  if (t.id === 'view-as') { api.setViewAs(t.value); return; }
+  if (t.dataset.class) {
+    const m = state.data.members.find((x) => x.id === t.dataset.class);
+    act(() => api.updateMember(m.id, { class: t.value }), `${m.name} moved to ${t.value}`);
+  }
+});
+
+root.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target, v = (id) => document.getElementById(id).value;
+
+  if (f.id === 'signin-form') {
+    const email = v('signin-email').trim().toLowerCase();
+    state.busy = true; render();
+    try { await api.sendLink(email); state.sentTo = email; state.phase = 'sent'; }
+    catch (err) { toast(friendly(err), true); }
+    state.busy = false; render();
+    return;
+  }
+  if (f.id === 'expense-form') {
+    const name = v('ex-name').trim(), cost = toCents(v('ex-cost')) / 100;
+    if (!name || !(cost > 0)) return;
+    const ok = await act(() => api.addExpense({ name, spent_on: v('ex-date'), cost, category: v('ex-cat') }), `${name} split across ${state.data.members.length} brothers`);
+    if (ok) ['ex-name', 'ex-cost'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+    expensePreview(state);
+    return;
+  }
+  if (f.id === 'member-form') {
+    const name = v('mem-name').trim();
+    const ok = await act(() => api.addMember({ name, email: v('mem-email'), class: v('mem-class') }), `${name} added`);
+    if (ok) ['mem-name', 'mem-email'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+    document.getElementById('mem-name')?.focus();
+    return;
+  }
+  if (f.id === 'general-form') {
+    act(() => api.saveSettings({ chapter: v('set-chapter').trim(), term: v('set-term').trim() }), 'Saved');
+    return;
+  }
+  if (f.id === 'dues-form') {
+    const dues = Object.fromEntries(CLASSES.map((c) => [c, Math.max(0, Number(v('dues-' + c)) || 0)]));
+    act(() => api.saveSettings({ dues }), 'Dues updated');
+    return;
+  }
+  if (f.id === 'budget-form') {
+    const budget = Object.fromEntries(CATEGORIES.map((c, i) => [c.key, Math.max(0, Number(v('budget-' + i)) || 0)]));
+    act(() => api.saveSettings({ budget }), 'Budget saved');
+  }
+});
+
+// ---------- Start ----------
+
+async function start() {
+  render();
+  state.user = await api.getUser();
+  if (!state.user) { state.phase = 'signin'; render(); }
+  else await refresh();
+
+  api.onAuthChange(async (user) => {
+    const changed = user?.email !== state.user?.email;
+    state.user = user;
+    if (!user) { state.phase = 'signin'; state.data = null; render(); }
+    else if (changed || state.phase !== 'ready') await refresh();
+  });
+  api.subscribe(() => { if (state.user) refresh(); });
+}
+
+start();
