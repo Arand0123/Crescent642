@@ -32,3 +32,18 @@ npm run build   # production build in dist/
 ```
 
 Code map: `src/lib` (math and formatting), `src/data` (Supabase and demo backends with the same interface), `src/views` (screens), `src/styles.css`.
+
+## Importing the dues workbook
+
+The treasurer's workbook (tabs **Roster**, **Dues & Budget**, **Expenses so far**) loads in one step:
+
+```bash
+npm run import -- path/to/workbook.xlsx
+```
+
+This checks the file and writes `supabase/import.local.sql` (git-ignored, since it holds names and emails). Paste that into Supabase's **SQL Editor** and Run.
+
+- Columns are found by header, and dues and budgets by the class or category named in column A, so rows can move or be added.
+- Brothers are matched by email, or by name if the file has no email yet. Re-importing updates them instead of duplicating, and fills in emails that were missing.
+- An import never marks anyone unpaid, never removes a treasurer, never deletes anyone, and adds each expense only once.
+- It runs as one transaction: if anything fails, nothing changes.

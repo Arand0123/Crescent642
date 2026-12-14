@@ -322,3 +322,5 @@ input:focus, select:focus { outline: none; border-color: var(--emerald-2); box-s
   .roster select { max-width: 104px; }
   .roster li.member { gap: 10px; }
 }
+.noemail { color: var(--gold); }
+.form label .opt { font-weight: 400; color: var(--mute); font-size: 13px; margin-left: 4px; }

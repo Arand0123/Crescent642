@@ -28,6 +28,7 @@ function seed() {
     created_at: new Date(2026, 7, 20).toISOString(),
   }));
   members[0].email = TREASURER_EMAIL;
+  members[35].email = members[38].email = null; // not collected yet
   members[0].is_treasurer = true;
   const ex = (name, spent_on, cost, category) => ({ id: id(), name, spent_on, cost, category, created_at: spent_on + 'T12:00:00Z' });
   return {
@@ -73,7 +74,7 @@ export function demoBackend() {
     // Demo-only helpers for the "viewing as" switcher.
     get viewAs() { return viewAs; },
     setViewAs(email) { viewAs = email; sessionStorage.setItem(KEY + ':as', email); listeners.forEach((fn) => fn()); },
-    allMembers: () => db.members.slice().sort((a, b) => CLASSES.indexOf(a.class) - CLASSES.indexOf(b.class) || a.name.localeCompare(b.name)),
+    allMembers: () => db.members.filter((m) => m.email).slice().sort((a, b) => CLASSES.indexOf(a.class) - CLASSES.indexOf(b.class) || a.name.localeCompare(b.name)),
     reset() { db = seed(); viewAs = TREASURER_EMAIL; sessionStorage.removeItem(KEY + ':as'); save(); },
 
     async getUser() { return { email: viewAs }; },
@@ -98,12 +99,14 @@ export function demoBackend() {
     async saveSettings(patch) { requireTreasurer(); Object.assign(db.settings, patch); save(); },
     async addMember(m) {
       requireTreasurer();
-      const email = m.email.trim().toLowerCase();
-      if (db.members.some((x) => x.email === email)) throw new Error('That email is already on the roster.');
+      const email = (m.email || '').trim().toLowerCase() || null;
+      if (email && db.members.some((x) => x.email === email)) throw new Error('That email is already on the roster.');
       db.members.push({ id: id(), paid: false, is_treasurer: false, created_at: new Date().toISOString(), ...m, email });
       save();
     },
-    async updateMember(mid, patch) { requireTreasurer(); Object.assign(db.members.find((m) => m.id === mid) || {}, patch); save(); },
+    async updateMember(mid, patch) {
+      requireTreasurer();
+      if (patch.email && db.members.some((x) => x.email === patch.email && x.id !== mid)) throw new Error('That email is already on the roster.'); Object.assign(db.members.find((m) => m.id === mid) || {}, patch); save(); },
     async removeMember(mid) { requireTreasurer(); db.members = db.members.filter((m) => m.id !== mid); save(); },
 
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },

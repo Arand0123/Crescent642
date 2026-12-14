@@ -229,6 +229,16 @@ root.addEventListener('click', async (e) => {
     act(() => api.updateMember(m.id, { paid: !m.paid }), `${m.name} marked ${m.paid ? 'unpaid' : 'paid'}`);
     return;
   }
+  if (d.email) {
+    const m = members.find((x) => x.id === d.email);
+    const typed = prompt(`${m.email ? 'New' : 'Personal'} email for ${m.name}. He signs in with this.`, m.email || '');
+    if (typed == null) return;
+    const email = typed.trim().toLowerCase();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast(`"${typed}" isn't a valid email.`, true); return; }
+    if (email === (m.email || '')) return;
+    act(() => api.updateMember(m.id, { email: email || null }), email ? `${m.name} can now sign in with ${email}` : `Removed ${m.name}'s email`);
+    return;
+  }
   if (d.treasurer) {
     const m = members.find((x) => x.id === d.treasurer);
     act(() => api.updateMember(m.id, { is_treasurer: !m.is_treasurer }), m.is_treasurer ? `${m.name} is no longer a treasurer` : `${m.name} is now a treasurer`);

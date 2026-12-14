@@ -53,7 +53,7 @@ export function supabaseBackend(url, key) {
     addExpense: async (e) => ok(await db.from('expenses').insert(e)),
     deleteExpense: async (id) => ok(await db.from('expenses').delete().eq('id', id)),
     saveSettings: async (patch) => ok(await db.from('settings').update(patch).eq('id', 1)),
-    addMember: async (m) => ok(await db.from('members').insert({ ...m, email: m.email.trim().toLowerCase() })),
+    addMember: async (m) => ok(await db.from('members').insert({ ...m, email: (m.email || '').trim().toLowerCase() || null })),
     updateMember: async (id, patch) => ok(await db.from('members').update(patch).eq('id', id)),
     removeMember: async (id) => ok(await db.from('members').delete().eq('id', id)),
 

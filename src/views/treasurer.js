@@ -81,6 +81,13 @@ export function expensePreview(state) {
   el.innerHTML = html;
 }
 
+const ROSTER_FILTERS = {
+  all: { label: 'All', test: () => true },
+  unpaid: { label: 'Unpaid', test: (m) => !m.paid },
+  paid: { label: 'Paid', test: (m) => m.paid },
+  noemail: { label: 'No email', test: (m) => !m.email },
+};
+
 /** Treasurer: the roster, with paid status. */
 export function rosterView(state) {
   const { settings, members, me } = state.data;
@@ -89,8 +96,9 @@ export function rosterView(state) {
   const sorted = members
     .slice()
     .sort((a, b) => CLASSES.indexOf(a.class) - CLASSES.indexOf(b.class) || a.name.localeCompare(b.name))
-    .filter((m) => !q || m.name.toLowerCase().includes(q) || m.email.includes(q))
-    .filter((m) => state.rosterFilter === 'all' || (state.rosterFilter === 'unpaid' ? !m.paid : m.paid));
+    .filter((m) => !q || m.name.toLowerCase().includes(q) || (m.email || '').includes(q))
+    .filter((m) => ROSTER_FILTERS[state.rosterFilter]?.test(m) ?? true);
+  const noEmail = members.filter((m) => !m.email).length;
   const treasurers = members.filter((m) => m.is_treasurer).length;
 
   const groups = CLASSES.map((cls) => {
@@ -102,9 +110,10 @@ export function rosterView(state) {
         const lastTreasurer = m.is_treasurer && treasurers === 1;
         return `<li class="member">
           <button class="paid ${m.paid ? 'on' : ''}" data-paid="${esc(m.id)}" aria-pressed="${!!m.paid}" title="${m.paid ? 'Paid. Click to mark unpaid' : 'Not paid. Click to mark paid'}">${m.paid ? '✓' : ''}</button>
-          <div class="grow">${esc(m.name)}${m.is_treasurer ? '<span class="tag gold">Treasurer</span>' : ''}${m.id === me.id ? '<span class="tag">You</span>' : ''}<small>${esc(m.email)}</small></div>
+          <div class="grow">${esc(m.name)}${m.is_treasurer ? '<span class="tag gold">Treasurer</span>' : ''}${m.id === me.id ? '<span class="tag">You</span>' : ''}<small>${m.email ? esc(m.email) : '<span class="noemail">No email yet · can\'t sign in</span>'}</small></div>
           <select data-class="${esc(m.id)}" aria-label="Class for ${esc(m.name)}">${CLASSES.map((c) => `<option${c === m.class ? ' selected' : ''}>${c}</option>`).join('')}</select>
           <details class="more"><summary aria-label="More for ${esc(m.name)}">•••</summary><div class="menu">
+            <button data-email="${esc(m.id)}" ${m.id === me.id ? 'disabled title="You sign in with this email"' : ''}>${m.email ? 'Change email' : 'Add email'}</button>
             <button data-treasurer="${esc(m.id)}" ${lastTreasurer ? 'disabled title="The chapter needs at least one treasurer"' : ''}>${m.is_treasurer ? 'Remove treasurer access' : 'Make treasurer'}</button>
             <button class="danger" data-remove="${esc(m.id)}" ${m.id === me.id ? 'disabled' : ''}>${armed ? 'Click again to remove' : 'Remove from roster'}</button>
           </div></details>
@@ -119,7 +128,7 @@ export function rosterView(state) {
         <form id="member-form" class="form">
           <h3>Add a brother</h3>
           <label>Name<input id="mem-name" data-keep required maxlength="60" placeholder="First Last" autocomplete="off"></label>
-          <label>Email they'll sign in with<input id="mem-email" data-keep type="email" required placeholder="name@school.edu" autocomplete="off"></label>
+          <label>Personal email <span class="opt">optional, needed to sign in</span><input id="mem-email" data-keep type="email" placeholder="name@gmail.com" autocomplete="off"></label>
           <label>Class<select id="mem-class" data-keep>${CLASSES.map((c) => `<option>${c}</option>`).join('')}</select></label>
           <button class="btn primary" ${state.busy ? 'disabled' : ''}>Add to roster</button>
         </form>
@@ -140,7 +149,7 @@ export function rosterView(state) {
         <h3>Roster <span class="count">${members.length}</span></h3>
         <input id="search" data-keep type="search" placeholder="Search name or email" value="${esc(state.search)}" aria-label="Search roster">
         <div class="seg" role="group" aria-label="Show">
-          ${['all', 'unpaid', 'paid'].map((f) => `<button data-roster="${f}" aria-pressed="${state.rosterFilter === f}">${f[0].toUpperCase() + f.slice(1)}</button>`).join('')}
+          ${Object.entries(ROSTER_FILTERS).filter(([f]) => f !== 'noemail' || noEmail).map(([f, o]) => `<button data-roster="${f}" aria-pressed="${state.rosterFilter === f}">${o.label}${f === 'noemail' ? ` <span class="count">${noEmail}</span>` : ''}</button>`).join('')}
         </div>
       </div>
       <ul class="list roster">${groups || '<li class="empty">No one matches.</li>'}</ul>
