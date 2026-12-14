@@ -90,8 +90,9 @@ function render() {
         <p>Sign in with the email your treasurer put on the roster. We'll send you a link, so there's no password.</p>
         <form id="signin-form" class="form">
           <label class="sr" for="signin-email">Email</label>
-          <input id="signin-email" type="email" required autocomplete="email" placeholder="you@school.edu">
+          <input id="signin-email" data-keep type="email" required autocomplete="email" placeholder="you@school.edu">
           <button class="btn primary" ${state.busy ? 'disabled' : ''}>${state.busy ? 'Sending…' : 'Email me a sign-in link'}</button>
+          ${state.signinError ? `<p class="form-error" role="alert">${esc(state.signinError)}</p>` : ''}
         </form>`);
       break;
     case 'sent':
@@ -193,6 +194,8 @@ async function act(fn, msg) {
 
 function friendly(e) {
   const m = String(e?.message || e);
+  if (/not on the chapter roster|signups not allowed|hook/i.test(m)) return "That email isn't on the chapter roster. Ask your treasurer to add you.";
+  if (/rate limit|too many/i.test(m)) return 'Too many sign-in emails just now. Wait a few minutes and try again.';
   if (/duplicate key|already on the roster/i.test(m)) return 'That email is already on the roster.';
   if (/row-level security|permission|treasurer can/i.test(m)) return 'Only the treasurer can make changes.';
   if (/at least one treasurer/i.test(m)) return 'The chapter needs at least one treasurer.';
@@ -272,9 +275,9 @@ root.addEventListener('submit', async (e) => {
 
   if (f.id === 'signin-form') {
     const email = v('signin-email').trim().toLowerCase();
-    state.busy = true; render();
+    state.busy = true; state.signinError = ''; render();
     try { await api.sendLink(email); state.sentTo = email; state.phase = 'sent'; }
-    catch (err) { toast(friendly(err), true); }
+    catch (err) { state.signinError = friendly(err); }
     state.busy = false; render();
     return;
   }

@@ -285,3 +285,4 @@ input:focus, select:focus { outline: none; border-color: var(--emerald-2); box-s
 }
 .roster .grow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 480px) { .roster .tag { margin-left: 4px; } .roster li.member { gap: 10px; } }
+.form-error { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; color: var(--bad); background: color-mix(in srgb, var(--bad) 9%, transparent); }
