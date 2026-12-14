@@ -75,8 +75,7 @@ export function feed(list, row, monthTotal) {
 /** Per-category rows: a headline amount plus the chapter budget bar. */
 export function categoryList(chapterTotals, budget, { mine, active = 'all' } = {}) {
   const cap = (k) => Math.round((Number(budget?.[k]) || 0) * 100);
-  const shown = CATEGORIES.filter((c) => chapterTotals[c.key] || cap(c.key));
-  if (!shown.length) return `<p class="empty">No budget set yet.</p>`;
+  const shown = CATEGORIES; // always all of them, so a $0 budget reads as $0, not as a missing row
   return `<ul class="cats">${shown
     .map((c) => {
       const b = cap(c.key), s = chapterTotals[c.key] || 0, over = b && s > b;

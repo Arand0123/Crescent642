@@ -2,6 +2,16 @@ import { CATEGORIES, CLASSES, categoryOf, collection, duesFor, newestFirst, plur
 import { esc, money, pct, todayISO } from '../lib/format.js';
 import { categoryList, feed, figure, legend, spendBar } from './components.js';
 
+/** Budgets against dues: the one line that says whether the plan fits. */
+function budgetLine(budget, pool) {
+  const total = CATEGORIES.reduce((a, c) => a + toCents(budget?.[c.key]), 0);
+  if (!total) return '<br>No budgets set yet. Add them in Settings.';
+  const diff = total - pool;
+  return `<br>Budgets total <b>${money(total, true)}</b>${
+    diff > 0 ? `, <b class="neg">${money(diff, true)} more than dues</b>.`
+    : diff < 0 ? `, leaving ${money(-diff, true)} of dues unassigned.` : ', exactly the dues.'}`;
+}
+
 /** Treasurer: where the chapter's dues went, log an expense, every expense. */
 export function ledgerView(state) {
   const { settings, members, expenses, pool } = state.data;
@@ -22,7 +32,8 @@ export function ledgerView(state) {
       <h2 class="finding">${left >= 0
         ? `<em>${money(left, true)}</em> left of ${money(pool, true)} in chapter dues`
         : `The chapter is <em class="neg">${money(-left, true)}</em> over its ${money(pool, true)} in dues`}</h2>
-      <p class="lede">${money(spent)} spent across ${list.length} expense${list.length === 1 ? '' : 's'}, which is <b>${pct(pool ? (spent / pool) * 100 : 0)}</b> of every brother's dues.</p>
+      <p class="lede">${money(spent)} spent across ${list.length} expense${list.length === 1 ? '' : 's'}, which is <b>${pct(pool ? (spent / pool) * 100 : 0)}</b> of every brother's dues.
+        ${budgetLine(settings.budget, pool)}</p>
       ${spendBar(totals, pool, f)}
       <div class="ends"><span>${money(spent, true)} spent</span><span>${money(pool, true)}</span></div>
       ${legend(totals, pool, f, true)}
