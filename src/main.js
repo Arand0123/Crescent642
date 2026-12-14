@@ -1,12 +1,11 @@
-import '@fontsource-variable/inter';
-import '@fontsource/libre-franklin/700.css';
-import '@fontsource/libre-franklin/800.css';
+import '@fontsource-variable/archivo/standard.css';
 import './styles.css';
 
 import { CATEGORIES, CLASSES, toCents } from './lib/ledger.js';
 import { esc, money } from './lib/format.js';
 import { demoBackend } from './data/demo.js';
 import { memberView } from './views/member.js';
+import { logoMark } from './views/components.js';
 import { ledgerView, expensePreview, rosterView, settingsView } from './views/treasurer.js';
 
 import { SUPABASE_URL, SUPABASE_KEY, DEMO } from './config.js';
@@ -51,8 +50,8 @@ function shell(body) {
       <div class="wrap">
         <div class="hd">
           <div class="brand">
-            <span class="mark" aria-hidden="true">${esc(initials(s?.chapter))}</span>
-            <div><h1>${esc(s?.chapter || 'Chapter')} <span>Dues</span></h1><p>${esc(s?.term || '')}</p></div>
+            ${logoMark()}
+            <div><h1>${esc(s?.chapter || 'Chapter')}</h1><p>Dues ledger${s?.term ? ` · ${esc(s.term)}` : ''}</p></div>
           </div>
           ${api.mode === 'live' ? `<div class="who"><span>${esc(state.user?.email)}</span><button class="link" data-action="signout">Sign out</button></div>` : ''}
         </div>
@@ -61,9 +60,6 @@ function shell(body) {
     </header>
     <main class="wrap">${body}</main>`;
 }
-
-const initials = (name) =>
-  String(name || 'C').split(/\s+/).filter((w) => /^[A-Z]/i.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'C';
 
 function demoBar() {
   const opts = api.allMembers()
@@ -74,7 +70,7 @@ function demoBar() {
 }
 
 function authCard(inner) {
-  return `<div class="auth"><div class="auth-card"><span class="mark big" aria-hidden="true">$</span>${inner}</div></div>`;
+  return `<div class="auth"><div class="auth-brand">${logoMark('big')}<span>Chapter Dues</span></div><div class="auth-card">${inner}</div></div>`;
 }
 
 function render() {
@@ -86,11 +82,11 @@ function render() {
       break;
     case 'signin':
       html = authCard(`
-        <h1>Chapter Dues</h1>
-        <p>Sign in with the email your treasurer put on the roster. We'll send you a link, so there's no password.</p>
+        <h1>Sign in</h1>
+        <p>Use the personal email you gave the treasurer. We'll email you a link, so there's no password to remember.</p>
         <form id="signin-form" class="form">
           <label class="sr" for="signin-email">Email</label>
-          <input id="signin-email" data-keep type="email" required autocomplete="email" placeholder="you@school.edu">
+          <input id="signin-email" data-keep type="email" required autocomplete="email" placeholder="you@gmail.com">
           <button class="btn primary" ${state.busy ? 'disabled' : ''}>${state.busy ? 'Sending…' : 'Email me a sign-in link'}</button>
           ${state.signinError ? `<p class="form-error" role="alert">${esc(state.signinError)}</p>` : ''}
         </form>`);

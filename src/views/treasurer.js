@@ -1,63 +1,59 @@
-import { CATEGORIES, CLASSES, categoryOf, collection, duesFor, newestFirst, plural, shareOf, toCents, totalsByCategory } from '../lib/ledger.js';
+import { CATEGORIES, CLASSES, categoryOf, collection, duesFor, newestFirst, plural, shareOf, sum, toCents, totalsByCategory } from '../lib/ledger.js';
 import { esc, money, pct, todayISO } from '../lib/format.js';
-import { categoryList, feed, figure, legend, spendBar } from './components.js';
+import { budgetTable, byMonth, catBar, catLine, dateCell, filterNote, meter, scheduled, summary } from './components.js';
 
-/** Budgets against dues: the one line that says whether the plan fits. */
-function budgetLine(budget, pool) {
-  const total = CATEGORIES.reduce((a, c) => a + toCents(budget?.[c.key]), 0);
-  if (!total) return '<br>No budgets set yet. Add them in Settings.';
-  const diff = total - pool;
-  return `<br>Budgets total <b>${money(total, true)}</b>${
-    diff > 0 ? `, <b class="neg">${money(diff, true)} more than dues</b>.`
-    : diff < 0 ? `, leaving ${money(-diff, true)} of dues unassigned.` : ', exactly the dues.'}`;
-}
-
-/** Treasurer: where the chapter's dues went, log an expense, every expense. */
+/** Treasurer: the chapter's statement, budget vs actual, logging, every expense. */
 export function ledgerView(state) {
   const { settings, members, expenses, pool } = state.data;
   const totals = totalsByCategory(expenses);
-  const spent = Object.values(totals).reduce((a, b) => a + b, 0);
+  const spent = sum(totals);
   const left = pool - spent;
   const col = collection(settings, members);
-  const list = newestFirst(expenses);
   const f = state.filter;
-  const shown = list.filter((e) => f === 'all' || categoryOf(e.category).key === f);
+  const list = newestFirst(expenses).filter((e) => f === 'all' || categoryOf(e.category).key === f);
   const sr = duesFor(settings, 'Senior'), fr = duesFor(settings, 'Freshman');
-  const biggest = Math.max(1, ...list.map((e) => toCents(e.cost)));
+
+  const rows = byMonth(list, (e) => {
+    const cost = toCents(e.cost), armed = state.pendingDelete === e.id;
+    return `<div class="tr tx">
+      ${dateCell(e.spent_on)}
+      <span class="desc">${esc(e.name)}${scheduled(e)}${catLine(e, ` · ${pct(pool ? (cost / pool) * 100 : 0)} of dues`)}</span>
+      <span class="num hide-sm per">Sr ${money(shareOf(cost, sr, pool))}<br>Fr ${money(shareOf(cost, fr, pool))}</span>
+      <span class="num strong">${money(cost)}</span>
+      <button class="icon${armed ? ' armed' : ''}" data-delete="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${armed ? 'Delete?' : '✕'}</button>
+    </div>`;
+  });
 
   return `
-    <section class="summary">
-      <p class="eyebrow">${members.length} brothers · ${col.paidCount} paid ·
-        <span class="${col.owed ? 'neg' : ''}">${money(col.owed, true)} still to collect</span></p>
-      <h2 class="finding">${left >= 0
-        ? `<em>${money(left, true)}</em> left of ${money(pool, true)} in chapter dues`
-        : `The chapter is <em class="neg">${money(-left, true)}</em> over its ${money(pool, true)} in dues`}</h2>
-      <p class="lede">${money(spent)} spent across ${list.length} expense${list.length === 1 ? '' : 's'}, which is <b>${pct(pool ? (spent / pool) * 100 : 0)}</b> of every brother's dues.
-        ${budgetLine(settings.budget, pool)}</p>
-      ${spendBar(totals, pool, f)}
-      <div class="ends"><span>${money(spent, true)} spent</span><span>${money(pool, true)}</span></div>
-      ${legend(totals, pool, f, true)}
+    <section class="head">
+      <div class="head-main">
+        <p class="kicker"><b>Chapter</b> · ${members.length} brothers · ${esc(settings.term || '')}</p>
+        <div class="big ${left < 0 ? 'neg' : ''}">${money(Math.abs(left), true)}</div>
+        <p class="big-cap">${left >= 0 ? `left of ${money(pool, true)} in chapter dues` : `over the ${money(pool, true)} in chapter dues`}</p>
+        ${catBar(totals, pool, f)}
+      </div>
+      <div class="head-side">
+        ${summary([
+          { label: `Dues on the roster`, value: money(pool) },
+          { label: `Spent on ${expenses.length} expense${expenses.length === 1 ? '' : 's'}`, value: `−${money(spent)}` },
+          { label: 'Left', value: money(left), cls: left < 0 ? 'neg' : '', total: true },
+        ])}
+        <div class="collect">
+          <div class="collect-h"><span>Collected</span><b>${money(col.paid, true)}<i> of ${money(col.total, true)}</i></b></div>
+          ${meter(col.paid, col.total)}
+          <p>${col.paidCount} of ${members.length} paid${col.owed ? ` · <span class="neg">${money(col.owed, true)} to collect</span>` : ''}</p>
+        </div>
+      </div>
     </section>
 
-    <div class="split-view">
-      <section class="feed">
-        <div class="feed-h"><h3>${f === 'all' ? 'Every expense' : esc(categoryOf(f).label)}</h3><span>Total cost</span></div>
-        ${list.length
-          ? feed(shown, (e) => {
-              const cost = toCents(e.cost), armed = state.pendingDelete === e.id;
-              return {
-                amount: money(cost),
-                sub: `Sr ${money(shareOf(cost, sr, pool))} · Fr ${money(shareOf(cost, fr, pool))}`,
-                meta: `${pct(pool ? (cost / pool) * 100 : 0)} of dues`,
-                bar: (cost / biggest) * 100,
-                tail: `<button class="icon${armed ? ' armed' : ''}" data-delete="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${armed ? 'Delete?' : '✕'}</button>`,
-              };
-            }, (items) => money(items.reduce((a, e) => a + toCents(e.cost), 0), true))
-          : `<p class="empty">Nothing logged yet. Add the first expense and every brother's share updates on its own.</p>`}
+    <div class="pair">
+      <section class="block">
+        <div class="block-h"><h2>Budget vs actual</h2><p>Tap a category to see its expenses.</p></div>
+        ${budgetTable(totals, settings.budget, { pool, active: f })}
       </section>
-      <aside class="side lead-sm">
-        <form id="expense-form" class="form panel">
-          <h3>Log an expense</h3>
+      <section class="block first-sm">
+        <form id="expense-form" class="panel form">
+          <h2>Log an expense</h2>
           <label>What was it?<input id="ex-name" data-keep required maxlength="80" placeholder="Spring formal venue" autocomplete="off"></label>
           <div class="row2">
             <label>Category<select id="ex-cat" data-keep>${CATEGORIES.map((c) => `<option value="${esc(c.key)}"${c.key === state.lastCategory ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select></label>
@@ -67,10 +63,16 @@ export function ledgerView(state) {
           <div id="ex-preview" class="preview">Enter a cost to see what each class pays.</div>
           <button class="btn primary" ${state.busy ? 'disabled' : ''}>Split across ${members.length} brothers</button>
         </form>
-        <h3 class="gap">Budget by category</h3>
-        ${categoryList(totals, settings.budget, { active: f })}
-      </aside>
-    </div>`;
+      </section>
+    </div>
+
+    <section class="block">
+      <div class="block-h"><h2>Expenses</h2>${filterNote(f)}</div>
+      <div class="table txs">
+        <div class="th"><span>Date</span><span>Expense</span><span class="num hide-sm">Per brother</span><span class="num">Cost</span><span></span></div>
+        ${rows || `<p class="empty">${f === 'all' ? 'Nothing logged yet. Add the first expense and every brother\'s statement updates on its own.' : 'Nothing in this category yet.'}</p>`}
+      </div>
+    </section>`;
 }
 
 /** Live preview under the expense form. */
@@ -104,66 +106,69 @@ export function rosterView(state) {
   const { settings, members, me } = state.data;
   const q = state.search.trim().toLowerCase();
   const col = collection(settings, members);
+  const noEmail = members.filter((m) => !m.email).length;
+  const treasurers = members.filter((m) => m.is_treasurer).length;
   const sorted = members
     .slice()
     .sort((a, b) => CLASSES.indexOf(a.class) - CLASSES.indexOf(b.class) || a.name.localeCompare(b.name))
     .filter((m) => !q || m.name.toLowerCase().includes(q) || (m.email || '').includes(q))
     .filter((m) => ROSTER_FILTERS[state.rosterFilter]?.test(m) ?? true);
-  const noEmail = members.filter((m) => !m.email).length;
-  const treasurers = members.filter((m) => m.is_treasurer).length;
 
   const groups = CLASSES.map((cls) => {
     const rows = sorted.filter((m) => m.class === cls);
     if (!rows.length) return '';
-    return `<li class="group">${plural(cls)} <span>${rows.length} · ${money(duesFor(settings, cls), true)} each</span></li>` + rows
+    const paid = rows.filter((m) => m.paid).length;
+    return `<div class="month">${plural(cls)} <span>${rows.length} · ${money(duesFor(settings, cls), true)} each · ${paid} paid</span></div>` + rows
       .map((m) => {
         const armed = state.pendingRemove === m.id;
         const lastTreasurer = m.is_treasurer && treasurers === 1;
-        return `<li class="member">
-          <button class="paid ${m.paid ? 'on' : ''}" data-paid="${esc(m.id)}" aria-pressed="${!!m.paid}" title="${m.paid ? 'Paid. Click to mark unpaid' : 'Not paid. Click to mark paid'}">${m.paid ? '✓' : ''}</button>
-          <div class="grow">${esc(m.name)}${m.is_treasurer ? '<span class="tag gold">Treasurer</span>' : ''}${m.id === me.id ? '<span class="tag">You</span>' : ''}<small>${m.email ? esc(m.email) : '<span class="noemail">No email yet · can\'t sign in</span>'}</small></div>
+        return `<div class="tr member">
+          <button class="paid ${m.paid ? 'on' : ''}" data-paid="${esc(m.id)}" aria-pressed="${!!m.paid}" title="${m.paid ? 'Paid. Click to mark unpaid' : 'Not paid. Click to mark paid'}" aria-label="${esc(m.name)} ${m.paid ? 'has paid' : 'has not paid'}">${m.paid ? '✓' : ''}</button>
+          <span class="desc">${esc(m.name)}${m.is_treasurer ? '<span class="tag gold">Treasurer</span>' : ''}${m.id === me.id ? '<span class="tag">You</span>' : ''}
+            <small>${m.email ? esc(m.email) : '<span class="noemail">No email yet · can\'t sign in</span>'}</small></span>
           <select data-class="${esc(m.id)}" aria-label="Class for ${esc(m.name)}">${CLASSES.map((c) => `<option${c === m.class ? ' selected' : ''}>${c}</option>`).join('')}</select>
           <details class="more"><summary aria-label="More for ${esc(m.name)}">•••</summary><div class="menu">
             <button data-email="${esc(m.id)}" ${m.id === me.id ? 'disabled title="You sign in with this email"' : ''}>${m.email ? 'Change email' : 'Add email'}</button>
             <button data-treasurer="${esc(m.id)}" ${lastTreasurer ? 'disabled title="The chapter needs at least one treasurer"' : ''}>${m.is_treasurer ? 'Remove treasurer access' : 'Make treasurer'}</button>
             <button class="danger" data-remove="${esc(m.id)}" ${m.id === me.id ? 'disabled' : ''}>${armed ? 'Click again to remove' : 'Remove from roster'}</button>
           </div></details>
-        </li>`;
+        </div>`;
       })
       .join('');
   }).join('');
 
   return `
-    <div class="cols roster-top">
-      <section class="card">
-        <form id="member-form" class="form">
-          <h3>Add a brother</h3>
+    <section class="head">
+      <div class="head-main">
+        <p class="kicker"><b>Roster</b> · ${members.length} brothers${noEmail ? ` · ${noEmail} without an email` : ''}</p>
+        <div class="big">${col.paidCount}<span class="big-of"> of ${members.length} paid</span></div>
+        <p class="big-cap">${money(col.paid, true)} collected${col.owed ? ` · <span class="neg">${money(col.owed, true)} to collect</span>` : ''}</p>
+        ${meter(col.paid, col.total)}
+      </div>
+      <div class="head-side">
+        <form id="member-form" class="panel form">
+          <h2>Add a brother</h2>
           <label>Name<input id="mem-name" data-keep required maxlength="60" placeholder="First Last" autocomplete="off"></label>
-          <label>Personal email <span class="opt">optional, needed to sign in</span><input id="mem-email" data-keep type="email" placeholder="name@gmail.com" autocomplete="off"></label>
-          <label>Class<select id="mem-class" data-keep>${CLASSES.map((c) => `<option>${c}</option>`).join('')}</select></label>
-          <button class="btn primary" ${state.busy ? 'disabled' : ''}>Add to roster</button>
+          <label><span>Personal email <span class="opt">needed to sign in</span></span><input id="mem-email" data-keep type="email" placeholder="name@gmail.com" autocomplete="off"></label>
+          <div class="row2">
+            <label>Class<select id="mem-class" data-keep>${CLASSES.map((c) => `<option>${c}</option>`).join('')}</select></label>
+            <button class="btn primary" ${state.busy ? 'disabled' : ''}>Add to roster</button>
+          </div>
         </form>
-      </section>
-      <section class="card">
-        <h3>Dues collection</h3>
-        <div class="figs">
-          ${figure('Collected', money(col.paid))}
-          ${figure('Outstanding', money(col.owed), col.owed ? ' class="neg"' : '')}
-          ${figure('Brothers paid', `${col.paidCount}<i> of ${members.length}</i>`)}
-        </div>
-        <div class="bar thick"><div style="width:${col.total ? (col.paid / col.total) * 100 : 0}%;background:var(--good)"></div></div>
-      </section>
-    </div>
+      </div>
+    </section>
 
-    <section class="card gap">
-      <div class="roster-h">
-        <h3>Roster <span class="count">${members.length}</span></h3>
+    <section class="block">
+      <div class="tools">
         <input id="search" data-keep type="search" placeholder="Search name or email" value="${esc(state.search)}" aria-label="Search roster">
-        <div class="seg" role="group" aria-label="Show">
-          ${Object.entries(ROSTER_FILTERS).filter(([f]) => f !== 'noemail' || noEmail).map(([f, o]) => `<button data-roster="${f}" aria-pressed="${state.rosterFilter === f}">${o.label}${f === 'noemail' ? ` <span class="count">${noEmail}</span>` : ''}</button>`).join('')}
+        <div class="seg-ctl" role="group" aria-label="Show">
+          ${Object.entries(ROSTER_FILTERS).filter(([k]) => k !== 'noemail' || noEmail).map(([k, o]) => `<button data-roster="${k}" aria-pressed="${state.rosterFilter === k}">${o.label}${k === 'noemail' ? ` <i>${noEmail}</i>` : ''}</button>`).join('')}
         </div>
       </div>
-      <ul class="list roster">${groups || '<li class="empty">No one matches.</li>'}</ul>
+      <div class="table roster">
+        <div class="th"><span>Paid</span><span>Brother</span><span>Class</span><span></span></div>
+        ${groups || '<p class="empty">No one matches.</p>'}
+      </div>
     </section>`;
 }
 
@@ -172,28 +177,30 @@ export function settingsView(state) {
   const { settings, members } = state.data;
   const count = (c) => members.filter((m) => m.class === c).length;
   return `
-    <div class="cols even">
-      <section class="card">
-        <form id="general-form" class="form">
-          <h3>Chapter</h3>
-          <label>Chapter name<input id="set-chapter" maxlength="60" required value="${esc(settings.chapter)}"></label>
-          <label>Term<input id="set-term" maxlength="40" required value="${esc(settings.term)}"></label>
-          <button class="btn">Save</button>
-        </form>
-        <form id="dues-form" class="form gap">
-          <h3>Dues by class</h3>
-          ${CLASSES.map((c) => `<label class="line"><span>${plural(c)} <i>${count(c)}</i></span><span class="money-in"><span>$</span><input id="dues-${c}" type="number" min="0" step="1" value="${esc(settings.dues?.[c] ?? 0)}"></span></label>`).join('')}
-          <p class="hint">Changing dues re-figures every brother's share, so set these at the start of the term.</p>
-          <button class="btn">Save dues</button>
-        </form>
-      </section>
-      <section class="card">
-        <form id="budget-form" class="form">
-          <h3>Budget by category</h3>
-          ${CATEGORIES.map((c, i) => `<label class="line"><span><span class="sw" style="background:${c.color}"></span>${esc(c.label)}</span><span class="money-in"><span>$</span><input id="budget-${i}" type="number" min="0" step="1" value="${esc(settings.budget?.[c.key] ?? 0)}"></span></label>`).join('')}
-          <p class="hint" id="budget-sum"></p>
-          <button class="btn">Save budget</button>
-        </form>
-      </section>
+    <section class="head slim">
+      <div class="head-main">
+        <p class="kicker"><b>Settings</b></p>
+        <p class="big-cap">Set these at the start of the term. Changing dues or budgets updates every brother's statement straight away.</p>
+      </div>
+    </section>
+    <div class="settings">
+      <form id="general-form" class="panel form">
+        <h2>Chapter</h2>
+        <label>Chapter name<input id="set-chapter" maxlength="60" required value="${esc(settings.chapter)}"></label>
+        <label>Term<input id="set-term" maxlength="40" required value="${esc(settings.term)}"></label>
+        <button class="btn">Save</button>
+      </form>
+      <form id="dues-form" class="panel form">
+        <h2>Dues by class</h2>
+        ${CLASSES.map((c) => `<label class="line"><span>${plural(c)} <i>${count(c)}</i></span><span class="money-in"><span>$</span><input id="dues-${c}" type="number" min="0" step="1" value="${esc(settings.dues?.[c] ?? 0)}"></span></label>`).join('')}
+        <p class="hint">Every split is figured from these, so set them before logging expenses.</p>
+        <button class="btn">Save dues</button>
+      </form>
+      <form id="budget-form" class="panel form">
+        <h2>Budget by category</h2>
+        ${CATEGORIES.map((c, i) => `<label class="line"><span><i class="sw" style="background:${c.color}"></i>${esc(c.label)}</span><span class="money-in"><span>$</span><input id="budget-${i}" type="number" min="0" step="1" value="${esc(settings.budget?.[c.key] ?? 0)}"></span></label>`).join('')}
+        <p class="hint" id="budget-sum"></p>
+        <button class="btn">Save budget</button>
+      </form>
     </div>`;
 }
