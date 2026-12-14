@@ -1,0 +1,12 @@
+<!-- Supabase > Authentication > Emails > Templates > Magic Link
+     Subject: Your Chapter Dues sign-in link -->
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#141a17">
+  <h2 style="margin:0 0 12px;font-size:20px;color:#0b4d34">Chapter Dues</h2>
+  <p style="margin:0 0 16px;line-height:1.5">Hi,</p>
+  <p style="margin:0 0 20px;line-height:1.5">Here's your link to sign in and see your chapter dues. It works once and expires in an hour.</p>
+  <p style="margin:0 0 24px">
+    <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#0b4d34;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px">Sign in to Chapter Dues</a>
+  </p>
+  <p style="margin:0 0 8px;line-height:1.5;font-size:13px;color:#5d6862">If you didn't ask for this, you can ignore this email.</p>
+  <p style="margin:0;line-height:1.5;font-size:13px;color:#5d6862">Sent by your chapter treasurer.</p>
+</div>
