@@ -45,17 +45,21 @@ export function memberView(state) {
         <div class="big ${left < 0 ? 'neg' : ''}">${money(left)}</div>
         <p class="big-cap">${left >= 0 ? 'left of your dues' : 'over your dues'}</p>
         ${catBar(mine, dues, f)}
+      </div>
+      <div class="me-side">
         <div class="trio">
           <div><span>Your dues</span><b>${money(dues)}</b></div>
           <div><span>Your share so far</span><b>−${money(spent)}</b></div>
           <div><span>Used</span><b>${pct(dues ? (spent / dues) * 100 : 0)}</b></div>
         </div>
+      <details class="how"${state.howOpen ? ' open' : ''}>
+        <summary>How your share is figured<i class="chev" aria-hidden="true"></i></summary>
+        <div class="how-body">
+          <p>Every chapter expense is split between the brothers based on how much each one pays in dues. The more you pay in dues, the bigger your share of each expense.</p>
+          <p class="muted">Classes pay different dues, so they pay different amounts, but every brother uses up the same share of his own dues.</p>
+        </div>
+      </details>
       </div>
-      <aside class="how">
-        <h3>How your share is figured</h3>
-        <p>Every chapter expense is split between the brothers based on how much each one pays in dues. The more you pay in dues, the bigger your share of each expense.</p>
-        <p class="muted">Classes pay different dues, so they pay different amounts, but every brother uses up the same share of his own dues.</p>
-      </aside>
     </section>
 
     <div class="me-body">

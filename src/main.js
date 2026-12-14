@@ -259,6 +259,10 @@ document.addEventListener('click', (e) => {
   if (stale) { state.pendingDelete = state.pendingRemove = null; render(); }
 });
 
+root.addEventListener('toggle', (e) => {
+  if (e.target.classList?.contains('how')) state.howOpen = e.target.open;
+}, true);
+
 root.addEventListener('input', (e) => {
   if (e.target.id === 'ex-cost') expensePreview(state);
   if (e.target.id?.startsWith('budget-')) budgetSum();

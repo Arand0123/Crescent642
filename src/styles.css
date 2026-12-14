@@ -238,13 +238,23 @@ button.tr.on { background: var(--panel); box-shadow: inset 3px 0 0 var(--ink); }
   padding-bottom: clamp(28px, 4vw, 40px); border-bottom: 1px solid var(--line);
 }
 .me-balance .big-cap { margin-top: 6px; }
-.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 22px; border-top: 1px solid var(--line); }
-.trio div { display: grid; gap: 2px; padding: 12px 0 0 16px; border-left: 1px solid var(--line); }
-.trio div:first-child { padding-left: 0; border-left: 0; }
+.me-side { display: grid; gap: 18px; }
+/* Desktop: the three figures as a short list beside the balance. */
+.trio { display: grid; grid-template-columns: minmax(0, 1fr); border-top: 2px solid var(--ink); }
+.trio div { display: flex !important; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0 !important; border-left: 0 !important; border-bottom: 1px solid var(--line); }
+.trio span { font-size: 15px !important; }
 .trio span { font-size: 13px; color: var(--mute); }
 .trio b { font-size: 21px; font-weight: 800; font-stretch: 80%; white-space: nowrap; }
-.how { background: var(--panel); border-radius: 6px; padding: clamp(20px, 2.4vw, 26px); }
-.how h3 { font-size: 21px; margin-bottom: 8px; }
+.how { background: var(--panel); border-radius: 6px; }
+.how summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 18px;
+  list-style: none; cursor: pointer; font-size: 18px; font-weight: 800; font-stretch: 80%; border-radius: 6px;
+}
+.how summary::-webkit-details-marker { display: none; }
+.how summary:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.chev { width: 9px; height: 9px; flex: none; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform 0.2s; }
+.how[open] .chev { transform: translateY(2px) rotate(-135deg); }
+.how-body { padding: 0 18px 18px; }
 .how p { margin: 0; font-size: 15px; line-height: 1.5; }
 .how .muted { margin-top: 12px; font-size: 13.5px; line-height: 1.45; }
 
@@ -330,6 +340,11 @@ input:focus, select:focus { outline: none; border-color: var(--emerald-2); box-s
 @media (max-width: 900px) {
   .head, .pair, .me-head { grid-template-columns: minmax(0, 1fr); }
   .me-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'cats' 'stmt'; }
+  .me-head { gap: 22px; }
+  .trio { grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+  .trio div { display: grid !important; gap: 2px; padding: 12px 0 0 14px !important; border-bottom: 0; border-left: 1px solid var(--line) !important; }
+  .trio div:first-child { padding-left: 0 !important; border-left: 0 !important; }
+  .trio span { font-size: 13px !important; }
   .me-cats { position: static; }
   .head { align-items: start; }
   .first-sm { order: -1; margin-top: clamp(28px, 4vw, 40px); }
@@ -347,7 +362,8 @@ input:focus, select:focus { outline: none; border-color: var(--emerald-2); box-s
   .big { font-size: 64px; }
   .notice { padding: 12px 14px; }
   .notice p { font-size: 14.5px; }
-  .trio div { padding-left: 10px; }
+  .trio div { padding-left: 10px !important; }
+  .trio span { font-size: 12px !important; }
   .trio b { font-size: 18px; }
   .trio span { font-size: 12px; }
   .budget { --cols: minmax(0, 1.4fr) repeat(3, minmax(0, 0.8fr)); column-gap: 10px; }
