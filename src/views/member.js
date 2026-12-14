@@ -23,7 +23,7 @@ export function memberView(state) {
         ? `You have <em>${money(left)}</em> left of your ${money(dues, true)} dues`
         : `You're <em class="neg">${money(-left)}</em> over your ${money(dues, true)} dues`}</h2>
       <p class="lede">${list.length} chapter expense${list.length === 1 ? '' : 's'} so far have used <b>${pct(dues ? (spent / dues) * 100 : 0)}</b> of your dues.
-        Every expense is split by dues, so each brother has used the same share.</p>
+        <span class="more-sm">Every expense is split by dues, so each brother has used the same share.</span></p>
       ${spendBar(mine, dues, f)}
       <div class="ends"><span>${money(spent)} spent</span><span>${money(dues, true)}</span></div>
       ${legend(mine, dues, f)}

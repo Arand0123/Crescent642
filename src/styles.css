@@ -304,11 +304,17 @@ input:focus, select:focus { outline: none; border-color: var(--emerald-2); box-s
   .events li > .icon { grid-column: 3; justify-self: end; }
   .date b { font-size: 19px; }
   .amt b { font-size: 17px; }
-  .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .legend button { min-height: 40px; padding: 0 10px; font-size: 13px; gap: 6px; }
-  .legend .l-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .legend b { margin-left: auto; }
+  .legend { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
+  .legend::-webkit-scrollbar { display: none; }
+  .legend button { flex: none; min-height: 40px; padding: 0 12px 0 10px; font-size: 14px; gap: 6px; }
   .legend small { display: none; }
+  .lede .more-sm { display: none; }
+  .finding { font-size: 30px; }
+  .spend { height: 26px; margin-top: 20px; }
+  .events li { padding: 12px 0; }
+  .amt small { display: none; }
+  .ev-bar { max-width: none; }
+  .month h4 { margin-top: 20px; }
   .row2 { grid-template-columns: minmax(0, 1fr); }
   .form label.line { grid-template-columns: minmax(0, 1fr) 120px; }
   .who span { display: none; }
