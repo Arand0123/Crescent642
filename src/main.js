@@ -249,6 +249,16 @@ root.addEventListener('click', async (e) => {
     act(() => api.updateMember(m.id, { paid: !m.paid }), `${m.name} marked ${m.paid ? 'unpaid' : 'paid'}`);
     return;
   }
+  if (d.rename) {
+    const m = members.find((x) => x.id === d.rename);
+    const typed = prompt(`Full name for ${m.name}, as it should appear on the roster:`, m.name);
+    if (typed == null) return;
+    const name = typed.trim().replace(/\s+/g, ' ').slice(0, 60);
+    if (!name) { toast('A name is required.', true); return; }
+    if (name === m.name) return;
+    act(() => api.updateMember(m.id, { name }), `Renamed ${m.name} to ${name}`);
+    return;
+  }
   if (d.email) {
     const m = members.find((x) => x.id === d.email);
     const typed = prompt(`${m.email ? 'New' : 'Personal'} email for ${m.name}. He signs in with this.`, m.email || '');

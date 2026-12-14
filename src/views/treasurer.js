@@ -128,6 +128,7 @@ export function rosterView(state) {
             <small>${m.email ? esc(m.email) : '<span class="noemail">No email yet · can\'t sign in</span>'}</small></span>
           <select data-class="${esc(m.id)}" aria-label="Class for ${esc(m.name)}">${CLASSES.map((c) => `<option${c === m.class ? ' selected' : ''}>${c}</option>`).join('')}</select>
           <details class="more"><summary aria-label="More for ${esc(m.name)}">•••</summary><div class="menu">
+            <button data-rename="${esc(m.id)}">Edit name</button>
             <button data-email="${esc(m.id)}" ${m.id === me.id ? 'disabled title="You sign in with this email"' : ''}>${m.email ? 'Change email' : 'Add email'}</button>
             <button data-treasurer="${esc(m.id)}" ${lastTreasurer ? 'disabled title="The chapter needs at least one treasurer"' : ''}>${m.is_treasurer ? 'Remove treasurer access' : 'Make treasurer'}</button>
             <button class="danger" data-remove="${esc(m.id)}" ${m.id === me.id ? 'disabled' : ''}>${armed ? 'Click again to remove' : 'Remove from roster'}</button>
