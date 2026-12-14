@@ -1,10 +1,10 @@
 import { categoryOf, duesFor, newestFirst, shareOf, sum, toCents, totalsByCategory } from '../lib/ledger.js';
 import { esc, money, pct } from '../lib/format.js';
-import { budgetTable, byMonth, catBar, catLine, dateCell, filterNote, paidStatus, scheduled, summary } from './components.js';
+import { byMonth, catBar, catLine, catList, dateCell, filterNote, scheduled } from './components.js';
 
 /**
- * A brother's statement: his dues, every chapter expense with his share of it,
- * and the balance left after each one.
+ * A brother's statement: whether he's paid, what's left of his dues, how his
+ * share is figured, where it went, and every expense with the balance after it.
  */
 export function memberView(state) {
   const { settings, me, expenses, pool } = state.data;
@@ -14,6 +14,7 @@ export function memberView(state) {
   const spent = sum(mine);
   const left = dues - spent;
   const f = state.filter;
+  const rate = pool ? (dues / pool) * 100 : 0;
 
   // Running balance, oldest first; shown newest first.
   const newest = newestFirst(expenses);
@@ -33,34 +34,46 @@ export function memberView(state) {
       <span class="num bal hide-sm ${balance.get(e.id) < 0 ? 'neg' : ''}">${money(balance.get(e.id))}</span>
     </div>`);
 
+  const notice = me.paid
+    ? `<div class="notice ok"><span class="notice-icon">✓</span><p><b>Your dues are paid.</b> Thanks. Everything below is what they're covering.</p></div>`
+    : `<div class="notice due"><span class="notice-icon">!</span><p><b>Your dues aren't marked paid yet.</b> Pay the treasurer ${money(dues)}. This updates as soon as it's marked.</p></div>`;
+
   return `
-    <section class="head">
-      <div class="head-main">
-        <p class="kicker"><b>${esc(me.name)}</b> · ${esc(me.class)} · ${paidStatus(me.paid)}</p>
+    ${notice}
+    <section class="me-head">
+      <div class="me-balance">
+        <p class="kicker"><b>${esc(me.name)}</b> · ${esc(me.class)}${settings.term ? ` · ${esc(settings.term)}` : ''}</p>
         <div class="big ${left < 0 ? 'neg' : ''}">${money(left)}</div>
-        <p class="big-cap">${left >= 0 ? `left of your ${money(dues)} dues` : `over your ${money(dues)} dues`}</p>
+        <p class="big-cap">${left >= 0 ? 'left of your dues' : 'over your dues'}</p>
         ${catBar(mine, dues, f)}
+        <div class="trio">
+          <div><span>Your dues</span><b>${money(dues)}</b></div>
+          <div><span>Your share so far</span><b>−${money(spent)}</b></div>
+          <div><span>Used</span><b>${pct(dues ? (spent / dues) * 100 : 0)}</b></div>
+        </div>
       </div>
-      <div class="head-side">
-        ${summary([
-          { label: `${esc(me.class)} dues`, value: money(dues) },
-          { label: `Your share of ${expenses.length} expense${expenses.length === 1 ? '' : 's'}`, value: `−${money(spent)}` },
-          { label: 'Balance', value: money(left), cls: left < 0 ? 'neg' : '', total: true },
-        ], `Every expense is split by dues, so each brother has used the same <b>${pct(dues ? (spent / dues) * 100 : 0)}</b> of his dues.`)}
-      </div>
+      <aside class="how">
+        <h3>How your share is figured</h3>
+        <p>You pay <b>${rate < 10 ? rate.toFixed(2) + '%' : pct(rate)}</b> of every chapter expense: your ${money(dues, true)} dues out of ${money(pool, true)} for the whole chapter.</p>
+        <div class="how-eg"><span>A $1,000 expense costs you</span><b>${money(shareOf(100000, dues, pool))}</b></div>
+        <p class="muted">Classes pay different dues, so they pay different amounts, but every brother uses up the same share of his own dues.</p>
+      </aside>
     </section>
 
-    <section class="block">
-      <div class="block-h"><h2>By category</h2><p>Your share, and how the chapter is doing against each budget. Tap one to see its expenses.</p></div>
-      ${budgetTable(totalsByCategory(expenses), settings.budget, { pool, mine: { totals: mine }, active: f })}
-    </section>
+    <div class="me-body">
+      <section class="block me-cats">
+        <div class="block-h"><h2>Where it went</h2></div>
+        <p class="side-note">Your share by category. Tap one to see just those expenses.</p>
+        ${catList(totalsByCategory(expenses), settings.budget, { mine, dues, active: f })}
+      </section>
 
-    <section class="block">
-      <div class="block-h"><h2>Statement</h2>${filterNote(f)}</div>
-      <div class="table txs mine">
-        <div class="th"><span>Date</span><span>Expense</span><span class="num">Your share</span><span class="num hide-sm">Balance</span></div>
-        ${rows || `<p class="empty">${f === 'all' ? 'Nothing spent yet this term. Expenses show up here as the treasurer logs them.' : 'Nothing in this category yet.'}</p>`}
-        ${f === 'all' ? `<div class="tr tx opening"><span class="date"></span><span class="desc">Term dues<small>${esc(settings.term || '')} · ${esc(me.class)}</small></span><span class="num strong">${money(dues)}<small class="sm-only">starting balance</small></span><span class="num bal hide-sm">${money(dues)}</span></div>` : ''}
-      </div>
-    </section>`;
+      <section class="block me-statement">
+        <div class="block-h"><h2>Statement</h2>${filterNote(f)}</div>
+        <div class="table txs mine">
+          <div class="th"><span>Date</span><span>Expense</span><span class="num">Your share</span><span class="num hide-sm">Balance</span></div>
+          ${rows || `<p class="empty">${f === 'all' ? 'Nothing spent yet this term. Expenses show up here as the treasurer logs them.' : 'Nothing in this category yet.'}</p>`}
+          ${f === 'all' ? `<div class="tr tx opening"><span class="date"></span><span class="desc">Term dues<small>${esc(settings.term || '')} · ${esc(me.class)}</small></span><span class="num strong">${money(dues)}<small class="sm-only">starting balance</small></span><span class="num bal hide-sm">${money(dues)}</span></div>` : ''}
+        </div>
+      </section>
+    </div>`;
 }
