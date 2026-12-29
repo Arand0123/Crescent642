@@ -61,8 +61,8 @@ export function supabaseBackend(url, key) {
     addMember: async (m) => ok(await db.from('members').insert({ ...m, email: (m.email || '').trim().toLowerCase() || null })),
     updateMember: async (id, patch) => ok(await db.from('members').update(patch).eq('id', id)),
     removeMember: async (id) => ok(await db.from('members').delete().eq('id', id)),
-    startNewTerm: async ({ term, removeSeniors, moveUp }) =>
-      ok(await db.rpc('start_new_term', { new_term: term, remove_seniors: !!removeSeniors, move_up: !!moveUp })),
+    startNewTerm: async ({ term, removeSeniors, moveUp, carryUnpaid }) =>
+      ok(await db.rpc('start_new_term', { new_term: term, remove_seniors: !!removeSeniors, move_up: !!moveUp, carry_unpaid: !!carryUnpaid })),
 
     subscribe(onChange) {
       let t;

@@ -49,6 +49,12 @@ update public.settings set budget = budget || '{"Senior Week":0}'::jsonb
 alter table public.settings alter column budget set default
   '{"Housing":0,"Social":0,"Rush":0,"Brotherhood":0,"Mardi Gras":0,"Senior Week":0,"Misc":0}'::jsonb;
 
+-- Past balance: money a brother still owes from earlier terms, set by the treasurer.
+alter table public.members add column if not exists past_balance numeric(10,2) not null default 0;
+alter table public.members add column if not exists past_note text;
+alter table public.members drop constraint if exists members_past_balance_check;
+alter table public.members add constraint members_past_balance_check check (past_balance >= 0);
+
 -- Expected Freshmen for budget planning.
 alter table public.settings add column if not exists expected_freshmen int not null default 0;
 alter table public.settings drop constraint if exists settings_expected_freshmen_check;
@@ -169,14 +175,17 @@ grant select on public.term_archive to authenticated;
 -- No insert/update/delete rights: only start_new_term() writes here.
 
 -- Closes the current term in one transaction:
---   1. saves a snapshot (settings, roster with paid status, expenses),
---   2. clears expenses, 3. optionally removes Seniors (never treasurers)
---   and moves everyone else up a class, 4. marks everyone unpaid,
---   5. renames the term. Dues and budgets carry over.
+--   1. saves a snapshot (settings, roster with paid status and past balances, expenses),
+--   2. optionally adds each unpaid brother's dues to his past balance,
+--   3. clears expenses, 4. optionally removes Seniors (never treasurers) and
+--   moves everyone else up a class, 5. marks everyone unpaid, 6. renames the term.
+--   Dues, budgets and past balances carry over.
+drop function if exists public.start_new_term(text, boolean, boolean);
 create or replace function public.start_new_term(
   new_term text,
   remove_seniors boolean default false,
-  move_up boolean default false
+  move_up boolean default false,
+  carry_unpaid boolean default false
 ) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
@@ -204,13 +213,22 @@ begin
     'dues', s.dues,
     'budget', s.budget,
     'members', coalesce((
-      select jsonb_agg(jsonb_build_object('name', name, 'email', email, 'class', class, 'paid', paid) order by name)
+      select jsonb_agg(jsonb_build_object('name', name, 'email', email, 'class', class, 'paid', paid,
+                                          'past_balance', past_balance, 'past_note', past_note) order by name)
       from public.members), '[]'::jsonb),
     'expenses', coalesce((
       select jsonb_agg(jsonb_build_object('name', name, 'spent_on', spent_on, 'cost', cost, 'category', category) order by spent_on, created_at)
       from public.expenses), '[]'::jsonb)
   ))
   returning id into archive_id;
+
+  -- Unpaid dues become a past balance, noted with the term they're from.
+  if carry_unpaid then
+    update public.members m
+       set past_balance = m.past_balance + (s.dues ->> m.class)::numeric,
+           past_note = concat_ws('; ', nullif(btrim(m.past_note), ''), s.term || ' dues')
+     where not m.paid and coalesce((s.dues ->> m.class)::numeric, 0) > 0;
+  end if;
 
   delete from public.expenses where true;
 
@@ -234,8 +252,8 @@ begin
   return archive_id;
 end $$;
 
-revoke execute on function public.start_new_term(text, boolean, boolean) from public, anon;
-grant execute on function public.start_new_term(text, boolean, boolean) to authenticated;
+revoke execute on function public.start_new_term(text, boolean, boolean, boolean) from public, anon;
+grant execute on function public.start_new_term(text, boolean, boolean, boolean) to authenticated;
 
 -- =====================================================================
 --  EDIT THIS: make yourself the first treasurer.

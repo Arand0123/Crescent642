@@ -29,6 +29,7 @@ function seed() {
   }));
   members[0].email = TREASURER_EMAIL;
   members[35].email = members[38].email = null; // not collected yet
+  Object.assign(members[13], { past_balance: 350, past_note: 'Spring 2026 dues' }); // still owes from before
   members[0].is_treasurer = true;
   const ex = (name, spent_on, cost, category) => ({ id: id(), name, spent_on, cost, category, created_at: spent_on + 'T12:00:00Z' });
   return {
@@ -111,7 +112,7 @@ export function demoBackend() {
     async removeMember(mid) { requireTreasurer(); db.members = db.members.filter((m) => m.id !== mid); save(); },
 
     // Same steps as start_new_term() in supabase/new-term.sql.
-    async startNewTerm({ term, removeSeniors, moveUp }) {
+    async startNewTerm({ term, removeSeniors, moveUp, carryUnpaid }) {
       requireTreasurer();
       term = String(term || '').trim();
       if (!term) throw new Error('Give the new term a name');
@@ -121,10 +122,18 @@ export function demoBackend() {
         id: id(), term: s.term, closed_at: new Date().toISOString(),
         snapshot: structuredClone({
           chapter: s.chapter, term: s.term, dues: s.dues, budget: s.budget,
-          members: db.members.map(({ name, email, class: cls, paid }) => ({ name, email, class: cls, paid })),
+          members: db.members.map(({ name, email, class: cls, paid, past_balance, past_note }) => ({ name, email, class: cls, paid, past_balance: past_balance || 0, past_note: past_note || null })),
           expenses: db.expenses.map(({ name, spent_on, cost, category }) => ({ name, spent_on, cost, category })),
         }),
       }, ...(db.archive || [])];
+      if (carryUnpaid) {
+        db.members.forEach((m) => {
+          const d = Number(s.dues[m.class]) || 0;
+          if (m.paid || !d) return;
+          m.past_balance = Math.round(((Number(m.past_balance) || 0) + d) * 100) / 100;
+          m.past_note = [m.past_note, `${s.term} dues`].filter(Boolean).join('; ');
+        });
+      }
       db.expenses = [];
       if (removeSeniors) db.members = db.members.filter((m) => m.class !== 'Senior' || m.is_treasurer);
       const UP = { Junior: 'Senior', Sophomore: 'Junior', Freshman: 'Sophomore' };

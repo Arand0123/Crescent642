@@ -65,6 +65,19 @@ function shell(body) {
     <main class="wrap">${body}</main>`;
 }
 
+// ---------- Past balance editor ----------
+function openBalance(id) {
+  state.balanceFor = id;
+  render();
+  document.getElementById('bal-amount')?.focus();
+}
+function closeBalance() {
+  if (!state.balanceFor) return;
+  state.balanceFor = null;
+  render();
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeBalance(); });
+
 // ---------- Light / dark ----------
 // Follows the device until someone picks; the choice is remembered on that device.
 const THEME_KEY = 'ledger-theme';
@@ -221,7 +234,7 @@ function friendly(e) {
   if (/not on the chapter roster|signups not allowed|hook/i.test(m)) return "That email isn't on the chapter roster. Ask your treasurer to add you.";
   if (/rate limit|too many/i.test(m)) return 'Too many sign-in emails just now. Wait a few minutes and try again.';
   if (/expected_freshmen/i.test(m)) return 'Run supabase/expected-freshmen.sql in Supabase first, then try again.';
-  if (/start_new_term|term_archive/i.test(m)) return 'Run supabase/new-term.sql in Supabase first, then try again.';
+  if (/start_new_term|term_archive|past_balance|past_note/i.test(m)) return 'Run supabase/past-balance.sql in Supabase first, then try again.';
   if (/duplicate key|already on the roster/i.test(m)) return 'That email is already on the roster.';
   if (/row-level security|permission|treasurer can/i.test(m)) return 'Only the treasurer can make changes.';
   if (/at least one treasurer/i.test(m)) return 'The chapter needs at least one treasurer.';
@@ -232,6 +245,7 @@ function friendly(e) {
 // ---------- Events ----------
 
 root.addEventListener('click', async (e) => {
+  if (e.target.classList?.contains('overlay')) { closeBalance(); return; }
   const t = e.target.closest('button, [data-tab]');
   if (!t) return;
   const d = t.dataset;
@@ -254,6 +268,15 @@ root.addEventListener('click', async (e) => {
   if (d.paid) {
     const m = members.find((x) => x.id === d.paid);
     act(() => api.updateMember(m.id, { paid: !m.paid }), `${m.name} marked ${m.paid ? 'unpaid' : 'paid'}`);
+    return;
+  }
+  if (d.balance) { openBalance(d.balance); return; }
+  if (d.action === 'bal-cancel') { closeBalance(); return; }
+  if (d.action === 'bal-clear') {
+    const m = members.find((x) => x.id === state.balanceFor);
+    if (!m) return;
+    const ok = await act(() => api.updateMember(m.id, { past_balance: 0, past_note: null }), `${m.name}'s past balance is paid off`);
+    if (ok) closeBalance();
     return;
   }
   if (d.download) {
@@ -370,6 +393,16 @@ root.addEventListener('submit', async (e) => {
     act(() => api.saveSettings(patch), 'Dues updated');
     return;
   }
+  if (f.id === 'balance-form') {
+    const m = state.data.members.find((x) => x.id === state.balanceFor);
+    if (!m) return;
+    const amount = Math.round(Math.max(0, Number(v('bal-amount')) || 0) * 100) / 100;
+    const note = v('bal-note').trim().slice(0, 120) || null;
+    const ok = await act(() => api.updateMember(m.id, { past_balance: amount, past_note: amount ? note : null }),
+      amount ? `${m.name} owes ${money(Math.round(amount * 100))} from before` : `${m.name}'s past balance is cleared`);
+    if (ok) closeBalance();
+    return;
+  }
   if (f.id === 'term-form') {
     const term = v('nt-name').trim();
     if (!term) return;
@@ -380,8 +413,9 @@ root.addEventListener('submit', async (e) => {
       term,
       removeSeniors: document.getElementById('nt-seniors')?.checked,
       moveUp: document.getElementById('nt-moveup')?.checked,
+      carryUnpaid: document.getElementById('nt-carry')?.checked,
     }), `${old} is saved. ${term} has started.`);
-    if (ok) ['nt-name', 'nt-seniors', 'nt-moveup'].forEach((id) => { const el = document.getElementById(id); if (el) { el.value = ''; el.checked = false; } });
+    if (ok) ['nt-name', 'nt-seniors', 'nt-moveup', 'nt-carry'].forEach((id) => { const el = document.getElementById(id); if (el) { el.value = ''; el.checked = false; } });
     return;
   }
   if (f.id === 'budget-form') {

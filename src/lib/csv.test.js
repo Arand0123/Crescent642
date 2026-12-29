@@ -7,7 +7,7 @@ const term = {
   dues: { Senior: 800, Junior: 1150 },
   budget: { Housing: 21000, 'Senior Week': 4750 },
   members: [
-    { name: 'Jordan Weinfeld', email: 'j@x.com', class: 'Junior', paid: false },
+    { name: 'Jordan Weinfeld', email: 'j@x.com', class: 'Junior', paid: false, past_balance: 400, past_note: 'Fall 2026 dues' },
     { name: "David O'Toole", email: null, class: 'Senior', paid: true },
     { name: '=HYPERLINK("http://bad")', email: 'e@x.com', class: 'Senior', paid: false },
   ],
@@ -22,15 +22,15 @@ describe('term spreadsheet', () => {
 
   it('lists the roster by class with dues and paid', () => {
     const i = lines.indexOf('Roster');
-    expect(lines[i + 1]).toBe('Name,Email,Class,Dues,Paid');
-    const davidAt = lines.indexOf("David O'Toole,,Senior,800.00,Yes");
-    const jordanAt = lines.indexOf('Jordan Weinfeld,j@x.com,Junior,1150.00,No');
+    expect(lines[i + 1]).toBe('Name,Email,Class,Dues,Paid,Past balance,Past balance for');
+    const davidAt = lines.indexOf("David O'Toole,,Senior,800.00,Yes,0.00,");
+    const jordanAt = lines.indexOf('Jordan Weinfeld,j@x.com,Junior,1150.00,No,400.00,Fall 2026 dues');
     expect(davidAt).toBeGreaterThan(i);
     expect(jordanAt).toBeGreaterThan(davidAt); // Seniors before Juniors
   });
 
   it('neutralises formulas and quotes commas', () => {
-    expect(lines).toContain(`"'=HYPERLINK(""http://bad"")",e@x.com,Senior,800.00,No`);
+    expect(lines).toContain(`"'=HYPERLINK(""http://bad"")",e@x.com,Senior,800.00,No,0.00,`);
     expect(lines).toContain('2027-05-01,"Bus, round trip",Senior Week,1200.00');
   });
 

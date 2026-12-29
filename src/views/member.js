@@ -33,9 +33,16 @@ export function memberView(state) {
       <span class="num bal in hide-sm ${balance.get(e.id) < 0 ? 'neg' : ''}">${money(balance.get(e.id))}</span>
     </div>`, (items) => `−${money(items.reduce((a, e) => a + share(e), 0))}`);
 
-  const notice = me.paid
+  // Paid status, plus anything still owed from earlier terms.
+  const past = toCents(me.past_balance);
+  const pastFor = me.past_note ? ` (${esc(me.past_note)})` : '';
+  const notice = me.paid && !past
     ? `<div class="notice ok"><span class="notice-icon">✓</span><p><b>Your dues are paid.</b> Thanks. Everything below is what they're covering.</p></div>`
-    : `<div class="notice due"><span class="notice-icon">!</span><p><b>Your dues aren't marked paid yet.</b> Pay the treasurer ${money(dues)}. This updates as soon as it's marked.</p></div>`;
+    : me.paid
+      ? `<div class="notice due"><span class="notice-icon">!</span><p><b>This term's dues are paid, but you still owe ${money(past)} from before${pastFor}.</b> Pay the treasurer; this clears as soon as it's marked.</p></div>`
+      : past
+        ? `<div class="notice due"><span class="notice-icon">!</span><p><b>You owe ${money(dues + past)}:</b> this term's ${money(dues)} dues plus <b>${money(past)} from before</b>${pastFor}. Pay the treasurer; this updates as soon as it's marked.</p></div>`
+        : `<div class="notice due"><span class="notice-icon">!</span><p><b>Your dues aren't marked paid yet.</b> Pay the treasurer ${money(dues)}. This updates as soon as it's marked.</p></div>`;
 
   return `
     ${notice}

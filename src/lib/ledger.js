@@ -77,3 +77,12 @@ export function expectedFreshmen(settings, members) {
   const extra = Math.max(0, want - have);
   return { want, have, extra, dues: extra * duesFor(settings, 'Freshman') };
 }
+
+/** Money a brother still owes from earlier terms, in cents. */
+export const pastOwed = (m) => toCents(m?.past_balance);
+
+/** Past balances across the roster, in cents, and how many brothers owe one. */
+export function pastBalances(members) {
+  const owing = members.filter((m) => pastOwed(m) > 0);
+  return { total: owing.reduce((a, m) => a + pastOwed(m), 0), count: owing.length };
+}

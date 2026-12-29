@@ -1,4 +1,4 @@
-import { CATEGORIES, CLASSES, categoryOf, collection, duesFor, expectedFreshmen, newestFirst, plural, shareOf, sum, toCents, totalsByCategory } from '../lib/ledger.js';
+import { CATEGORIES, CLASSES, categoryOf, collection, duesFor, expectedFreshmen, newestFirst, pastBalances, pastOwed, plural, shareOf, sum, toCents, totalsByCategory } from '../lib/ledger.js';
 import { esc, money, pct, todayISO } from '../lib/format.js';
 import { budgetTable, byMonth, catBar, catLine, dateCell, filterNote, meter, moneyKey, scheduled, summary } from './components.js';
 
@@ -46,6 +46,7 @@ export function ledgerView(state) {
           <div class="collect-h"><span>Collected</span><b class="in">${money(col.paid, true)}<i> of ${money(col.total, true)}</i></b></div>
           ${meter(col.paid, col.total)}
           <p>${col.paidCount} of ${members.length} paid${col.owed ? ` · <span class="neg">${money(col.owed, true)} to collect</span>` : ''}</p>
+          ${(() => { const pb = pastBalances(members); return pb.count ? `<p class="past-line">Plus <b class="neg">${money(pb.total, true)}</b> in past balances from ${pb.count} brother${pb.count === 1 ? '' : 's'}</p>` : ''; })()}
         </div>
       </div>
     </section>
@@ -103,7 +104,28 @@ const ROSTER_FILTERS = {
   unpaid: { label: 'Unpaid', test: (m) => !m.paid },
   paid: { label: 'Paid', test: (m) => m.paid },
   noemail: { label: 'No email', test: (m) => !m.email },
+  owing: { label: 'Owes past', test: (m) => pastOwed(m) > 0 },
 };
+
+/** Small editor for one brother's past balance. */
+function balanceEditor(state) {
+  const m = state.data.members.find((x) => x.id === state.balanceFor);
+  if (!m) return '';
+  const owed = pastOwed(m);
+  return `<div class="overlay" data-action="bal-cancel">
+    <form id="balance-form" class="panel form sheet" role="dialog" aria-modal="true" aria-labelledby="bal-title">
+      <h2 id="bal-title">Past balance</h2>
+      <p class="hint">What <b>${esc(m.name)}</b> still owes from earlier terms. He sees it on his page until it's paid off.</p>
+      <label>Amount owed<span class="money-in"><span>$</span><input id="bal-amount" type="number" min="0" step="0.01" inputmode="decimal" value="${owed ? (owed / 100).toFixed(2) : ''}" placeholder="0.00" autofocus></span></label>
+      <label><span>What it's for <span class="opt">optional</span></span><input id="bal-note" maxlength="120" value="${esc(m.past_note || '')}" placeholder="Fall 2026 dues"></label>
+      <div class="sheet-actions">
+        <button class="btn primary" ${state.busy ? 'disabled' : ''}>Save</button>
+        ${owed ? `<button type="button" class="btn" data-action="bal-clear">Paid off</button>` : ''}
+        <button type="button" class="btn ghost" data-action="bal-cancel">Cancel</button>
+      </div>
+    </form>
+  </div>`;
+}
 
 /** Treasurer: the roster, with paid status. */
 export function rosterView(state) {
@@ -111,6 +133,7 @@ export function rosterView(state) {
   const q = state.search.trim().toLowerCase();
   const col = collection(settings, members);
   const noEmail = members.filter((m) => !m.email).length;
+  const pb = pastBalances(members);
   const treasurers = members.filter((m) => m.is_treasurer).length;
   const sorted = members
     .slice()
@@ -128,11 +151,12 @@ export function rosterView(state) {
         const lastTreasurer = m.is_treasurer && treasurers === 1;
         return `<div class="tr member">
           <button class="paid ${m.paid ? 'on' : ''}" data-paid="${esc(m.id)}" aria-pressed="${!!m.paid}" title="${m.paid ? 'Paid. Click to mark unpaid' : 'Not paid. Click to mark paid'}" aria-label="${esc(m.name)} ${m.paid ? 'has paid' : 'has not paid'}">${m.paid ? '✓' : ''}</button>
-          <span class="desc">${esc(m.name)}${m.is_treasurer ? '<span class="tag gold">Treasurer</span>' : ''}${m.id === me.id ? '<span class="tag">You</span>' : ''}
+          <span class="desc">${esc(m.name)}${m.is_treasurer ? '<span class="tag gold">Treasurer</span>' : ''}${m.id === me.id ? '<span class="tag">You</span>' : ''}${pastOwed(m) ? `<span class="tag owes" title="${esc(m.past_note || 'From an earlier term')}">Owes ${money(pastOwed(m), true)} from before</span>` : ''}
             <small>${m.email ? esc(m.email) : '<span class="noemail">No email yet · can\'t sign in</span>'}</small></span>
           <select data-class="${esc(m.id)}" aria-label="Class for ${esc(m.name)}">${CLASSES.map((c) => `<option${c === m.class ? ' selected' : ''}>${c}</option>`).join('')}</select>
           <details class="more"><summary aria-label="More for ${esc(m.name)}">•••</summary><div class="menu">
             <button data-rename="${esc(m.id)}">Edit name</button>
+            <button data-balance="${esc(m.id)}">${pastOwed(m) ? `Past balance (${money(pastOwed(m), true)})` : 'Add a past balance'}</button>
             <button data-email="${esc(m.id)}" ${m.id === me.id ? 'disabled title="You sign in with this email"' : ''}>${m.email ? 'Change email' : 'Add email'}</button>
             <button data-treasurer="${esc(m.id)}" ${lastTreasurer ? 'disabled title="The chapter needs at least one treasurer"' : ''}>${m.is_treasurer ? 'Remove treasurer access' : 'Make treasurer'}</button>
             <button class="danger" data-remove="${esc(m.id)}" ${m.id === me.id ? 'disabled' : ''}>${armed ? 'Click again to remove' : 'Remove from roster'}</button>
@@ -145,7 +169,7 @@ export function rosterView(state) {
   return `
     <section class="head">
       <div class="head-main">
-        <p class="kicker"><b>Roster</b> · ${members.length} brothers${noEmail ? ` · ${noEmail} without an email` : ''}</p>
+        <p class="kicker"><b>Roster</b> · ${members.length} brothers${noEmail ? ` · ${noEmail} without an email` : ''}${pb.count ? ` · <span class="neg">${pb.count} owe${pb.count === 1 ? 's' : ''} ${money(pb.total, true)} from before</span>` : ''}</p>
         <div class="big">${col.paidCount}<span class="big-of"> of ${members.length} paid</span></div>
         <p class="big-cap">${money(col.paid, true)} collected${col.owed ? ` · <span class="neg">${money(col.owed, true)} to collect</span>` : ''}</p>
         ${meter(col.paid, col.total)}
@@ -167,14 +191,18 @@ export function rosterView(state) {
       <div class="tools">
         <input id="search" data-keep type="search" placeholder="Search name or email" value="${esc(state.search)}" aria-label="Search roster">
         <div class="seg-ctl" role="group" aria-label="Show">
-          ${Object.entries(ROSTER_FILTERS).filter(([k]) => k !== 'noemail' || noEmail).map(([k, o]) => `<button data-roster="${k}" aria-pressed="${state.rosterFilter === k}">${o.label}${k === 'noemail' ? ` <i>${noEmail}</i>` : ''}</button>`).join('')}
+          ${Object.entries(ROSTER_FILTERS)
+            .map(([k, o]) => [k, o, k === 'noemail' ? noEmail : k === 'owing' ? pb.count : null])
+            .filter(([, , n]) => n !== 0)
+            .map(([k, o, n]) => `<button data-roster="${k}" aria-pressed="${state.rosterFilter === k}">${o.label}${n ? ` <i>${n}</i>` : ''}</button>`).join('')}
         </div>
       </div>
       <div class="table roster">
         <div class="th"><span>Paid</span><span>Brother</span><span>Class</span><span></span></div>
         ${groups || '<p class="empty">No one matches.</p>'}
       </div>
-    </section>`;
+    </section>
+    ${state.balanceFor ? balanceEditor(state) : ''}`;
 }
 
 /** Treasurer: chapter name, term, dues by class and budget by category. */
@@ -235,7 +263,8 @@ function termsBlock(state) {
           <h2>Start a new term</h2>
           <p class="hint">This closes <b>${esc(settings.term)}</b>: it saves a copy, clears the expense list and marks everyone unpaid. Dues and budgets carry over; change them above afterwards.</p>
           <label>New term name<input id="nt-name" data-keep required maxlength="40" placeholder="Fall 2027" autocomplete="off"></label>
-          <label class="check"><input type="checkbox" id="nt-seniors" data-keep><span>Remove Seniors who graduated<i>${seniorsLeaving} brother${seniorsLeaving === 1 ? '' : 's'}${seniorTreasurers ? ` · treasurers stay on the roster` : ''}</i></span></label>
+          <label class="check"><input type="checkbox" id="nt-seniors" data-keep><span>Remove Seniors who graduated<i>${seniorsLeaving} brother${seniorsLeaving === 1 ? '' : 's'}${seniorTreasurers ? ` · treasurers stay on the roster` : ''}${(() => { const owe = members.filter((m) => m.class === 'Senior' && !m.is_treasurer && (pastOwed(m) || !m.paid)).length; return owe ? ` · ${owe} still owe money; it stays in the saved term's download` : ''; })()}</i></span></label>
+          <label class="check"><input type="checkbox" id="nt-carry" data-keep><span>Move unpaid dues to past balances<i>${members.filter((m) => !m.paid).length} brothers aren't marked paid for ${esc(settings.term)}. Their dues are added to what they owe, so you don't have to type them in.</i></span></label>
           <label class="check"><input type="checkbox" id="nt-moveup" data-keep><span>Move everyone else up a class<i>Freshman → Sophomore → Junior → Senior. Usually only when fall starts.</i></span></label>
           <button class="btn ${armed ? 'danger' : 'primary'}" ${state.busy ? 'disabled' : ''}>${armed ? `Click again to close ${esc(settings.term)}` : 'Start the new term'}</button>
           ${armed ? '<p class="hint">This can\'t be undone, but the old term stays saved under Past terms.</p>' : ''}
