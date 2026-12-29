@@ -56,13 +56,45 @@ function shell(body) {
           </div>
           ${api.mode === 'live' ? `<div class="who"><span>${esc(state.user?.email)}</span><button class="link" data-action="signout">Sign out</button></div>` : ''}
         </div>
-        <div class="tabrow">
-          <nav class="tabs" role="tablist">${tabs.map((t) => `<button role="tab" data-tab="${t.id}" aria-selected="${state.tab === t.id}">${t.label}</button>`).join('')}</nav>
-          ${themeButton()}
-        </div>
       </div>
     </header>
+    <div class="tabbar">
+      <div class="wrap tabrow">
+        <nav class="tabs" role="tablist">${tabs.map((t) => `<button role="tab" data-tab="${t.id}" aria-selected="${state.tab === t.id}">${t.label}</button>`).join('')}</nav>
+        ${themeButton()}
+      </div>
+    </div>
     <main class="wrap">${body}</main>`;
+}
+
+// ---------- Opening flourish ----------
+// Once per page load: the big figures count up and the bars fill in.
+// Not on later re-renders (filters, saves), and never with reduced motion.
+let introDone = false;
+function intro() {
+  if (introDone) return;
+  introDone = true;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const html = document.documentElement;
+  html.classList.add('intro');
+  setTimeout(() => html.classList.remove('intro'), 1400);
+  root.querySelectorAll('.big, .bsum-top b').forEach((el) => {
+    const node = el.firstChild;
+    const m = node?.nodeType === 3 && node.textContent.match(/^(−?\$?)([\d,]+)(\.\d+)?$/);
+    if (!m) return;
+    const target = Number(m[2].replace(/,/g, '') + (m[3] || ''));
+    const decimals = m[3] ? m[3].length - 1 : 0;
+    const fmt = (n) => m[1] + n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    const start = performance.now(), ms = 750;
+    const step = (now) => {
+      if (!node.isConnected) return; // re-rendered meanwhile
+      const t = Math.min((now - start) / ms, 1);
+      node.textContent = fmt(target * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    node.textContent = fmt(0);
+    requestAnimationFrame(step);
+  });
 }
 
 // ---------- Past balance editor ----------
@@ -152,6 +184,7 @@ function render() {
   }
   root.innerHTML = html;
   restore(keep);
+  if (state.phase === 'ready') intro();
   if (state.tab === 'ledger') expensePreview(state);
   if (state.tab === 'settings') { budgetSum(); planSum(); }
 }

@@ -240,7 +240,7 @@ export function settingsView(state) {
       </form>
       <form id="budget-form" class="panel form">
         <h2>Budget by category</h2>
-        ${CATEGORIES.map((c, i) => `<label class="line"><span><i class="sw" style="background:${c.color}"></i>${esc(c.label)}</span><span class="money-in"><span>$</span><input id="budget-${i}" type="number" min="0" step="1" value="${esc(settings.budget?.[c.key] ?? 0)}"></span></label>`).join('')}
+        ${CATEGORIES.map((c, i) => `<label class="line"><span><span class="ctag" style="--c:${c.color}">${esc(c.label)}</span></span><span class="money-in"><span>$</span><input id="budget-${i}" type="number" min="0" step="1" value="${esc(settings.budget?.[c.key] ?? 0)}"></span></label>`).join('')}
         <p class="hint" id="budget-sum"></p>
         <button class="btn">Save budget</button>
       </form>

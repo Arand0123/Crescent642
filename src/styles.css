@@ -74,14 +74,17 @@ h1, h2, h3 { margin: 0; font-stretch: 78%; font-weight: 800; line-height: 1.05; 
 .brand .logo-moon, .auth-brand .logo-moon { fill: var(--emerald); }
 
 /* ---------- Header ---------- */
-.band { background: var(--emerald); color: #fff; border-bottom: 4px solid var(--scarlet); }
-.hd { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 20px 0 14px; }
+.band { background: var(--emerald); color: #fff; }
+/* The tab row sticks to the top while the page scrolls; the brand above it scrolls away. */
+.tabbar { position: sticky; top: 0; z-index: 20; background: var(--emerald); border-bottom: 4px solid var(--scarlet); box-shadow: 0 6px 16px -10px rgb(0 0 0 / 45%); }
+.hd { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 20px 0 8px; }
 .brand { display: flex; align-items: center; gap: 14px; }
 .band h1 { font-size: clamp(22px, 2.6vw, 28px); }
 .band p { margin: 3px 0 0; font-size: 14px; color: rgb(255 255 255 / 72%); }
 .who { display: flex; align-items: center; gap: 14px; font-size: 14px; }
 .who span { color: rgb(255 255 255 / 75%); max-width: 26ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .band .link { color: #fff; }
+.tabbar .tabs button { padding-top: 2px; }
 .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: -4px; }
 .tabs::-webkit-scrollbar { display: none; }
 .tabs button {
@@ -455,8 +458,24 @@ input:focus, select:focus { outline: none; border-color: var(--emerald-2); box-s
 .bsum p { margin: 8px 0 0; font-size: 13.5px; color: var(--mute); }
 .catrow .cr-top { align-items: center; }
 .ctag.big { margin: 0; padding: 3px 11px; border-radius: 99px; font-size: 14px; font-weight: 700; line-height: 1.45; vertical-align: 0; }
-.catrow .ctag { background: color-mix(in srgb, var(--c) 15%, transparent); color: color-mix(in srgb, var(--c) 80%, var(--ink)); }
+.catrow .ctag, .budget .ctag, .form label.line .ctag { background: color-mix(in srgb, var(--c) 15%, transparent); color: color-mix(in srgb, var(--c) 80%, var(--ink)); }
+.budget .ctag, .form label.line .ctag { margin: 0; padding: 2px 10px; border-radius: 99px; font-size: 13.5px; font-weight: 700; vertical-align: 0; }
+.budget .barcell .cbar { height: 8px; }
 .cbar { display: block; height: 9px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--c) 16%, transparent); }
 .cbar span { display: block; height: 100%; border-radius: 99px; background: var(--c); transition: width 0.6s ease; }
-.catrow.over .cbar { background: color-mix(in srgb, var(--bad) 16%, transparent); }
-.catrow.over .cbar span { background: var(--bad); }
+.over .cbar { background: color-mix(in srgb, var(--bad) 16%, transparent); }
+.over .cbar span { background: var(--bad); }
+
+/* ---------- Opening flourish (first load only, see intro() in main.js) ---------- */
+.intro .cbar span, .intro .meter div, .intro .catbar .seg { animation: fill 0.9s cubic-bezier(.2, .7, .2, 1) both; transform-origin: left center; }
+.intro .catbar .seg:nth-child(2) { animation-delay: 0.05s; }
+.intro .catbar .seg:nth-child(3) { animation-delay: 0.1s; }
+.intro .catbar .seg:nth-child(n+4) { animation-delay: 0.15s; }
+@keyframes fill { from { transform: scaleX(0); } }
+/* Settings: category tags stay on one line and never stretch. */
+.form label.line .ctag { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+#budget-form label.line { grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; }
+@media (max-width: 1100px) and (min-width: 901px) {
+  .settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings #budget-form { grid-column: 1 / -1; }
+}

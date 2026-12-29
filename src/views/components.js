@@ -39,10 +39,10 @@ export function budgetTable(chapter, budget, { pool = 0, expected = 0, active = 
   const head = `<div class="th"><span>Category</span><span class="num">Budget</span><span class="num">Spent</span><span class="num">Left</span><span class="hide-sm"></span></div>`;
   const rows = CATEGORIES.map((c) => {
     const b = cap(c.key), s = chapter[c.key] || 0, over = b > 0 && s > b;
-    const bar = b ? meter(s, b, over ? 'var(--bad)' : c.color) : '<span class="muted">no budget</span>';
-    const name = `<span class="cat"><i class="sw" style="background:${c.color}"></i>${esc(c.label)}</span>`;
+    const bar = b ? `<span class="cbar"><span style="width:${Math.min((s / b) * 100, 100)}%"></span></span>` : '<span class="muted">no budget</span>';
+    const name = `<span class="cat"><span class="ctag">${esc(c.label)}</span></span>`;
     const cells = `${name}<span class="num">${b ? money(b, true) : '—'}</span><span class="num ${s ? 'out' : ''}">${money(s, true)}</span><span class="num ${over ? 'neg' : b ? 'in' : ''}">${b ? (over ? '−' + money(s - b, true) : money(b - s, true)) : '—'}</span><span class="hide-sm barcell">${bar}</span>`;
-    return `<button class="tr${active === c.key ? ' on' : ''}" data-filter="${esc(c.key)}" aria-pressed="${active === c.key}">${cells}</button>`;
+    return `<button class="tr${active === c.key ? ' on' : ''}${over ? ' over' : ''}" style="--c:${c.color}" data-filter="${esc(c.key)}" aria-pressed="${active === c.key}">${cells}</button>`;
   }).join('');
   const totalB = CATEGORIES.reduce((a, c) => a + cap(c.key), 0);
   const totalS = sum(chapter);
