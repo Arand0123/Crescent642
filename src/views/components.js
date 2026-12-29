@@ -57,22 +57,31 @@ export function budgetTable(chapter, budget, { pool = 0, expected = 0, active = 
       : `Budgets match the ${money(pool, true)} in ${where} exactly.`}</p>`;
 }
 
-/** Categories for brothers: each budget in bold, then the chapter's spending against it. Rows filter the statement. */
+/**
+ * Categories for brothers: a budget summary with how the total is divided,
+ * then each category's budget in bold and what's been spent. Rows filter the statement.
+ */
 export function catList(chapter, budget, { active = 'all' } = {}) {
-  const totalBudget = CATEGORIES.reduce((a, c) => a + toCents(budget?.[c.key]), 0);
-  const withBudget = CATEGORIES.filter((c) => toCents(budget?.[c.key]) > 0).length;
-  const total = totalBudget
-    ? `<p class="budget-total">The chapter budgeted <b>${money(totalBudget, true)}</b> across ${withBudget} categor${withBudget === 1 ? 'y' : 'ies'} this term.</p>`
-    : '';
-  return `${total}<ul class="catlist">${CATEGORIES.map((c) => {
-    const b = toCents(budget?.[c.key]), s = chapter[c.key] || 0, over = b > 0 && s > b;
+  const cap = (k) => toCents(budget?.[k]);
+  const totalBudget = CATEGORIES.reduce((a, c) => a + cap(c.key), 0);
+  const totalSpent = sum(chapter);
+  const funded = CATEGORIES.filter((c) => cap(c.key) > 0);
+  const summary = totalBudget ? `<div class="bsum">
+      <div class="bsum-top"><span>Chapter budget</span><b>${money(totalBudget, true)}</b></div>
+      <div class="alloc" role="img" aria-label="How the budget is divided">${funded
+        .map((c) => `<span style="flex:${cap(c.key)};background:${c.color}" title="${esc(c.label)}: ${money(cap(c.key), true)}"></span>`).join('')}</div>
+      <p>Spent ${money(totalSpent, true)} · ${totalSpent > totalBudget ? `<b class="neg">${money(totalSpent - totalBudget, true)} over</b>` : `${money(totalBudget - totalSpent, true)} left`} · ${funded.length} categor${funded.length === 1 ? 'y' : 'ies'}</p>
+    </div>` : '';
+  return `${summary}<ul class="catlist">${CATEGORIES.map((c) => {
+    const b = cap(c.key), s = chapter[c.key] || 0, over = b > 0 && s > b;
+    const fill = b ? Math.min((s / b) * 100, 100) : 0;
     const spentLine = b
       ? `Spent ${money(s, true)} · ${over ? `<b class="neg">${money(s - b, true)} over</b>` : `${money(b - s, true)} left`}`
       : (s ? `Spent ${money(s, true)} · no budget` : 'Nothing spent');
-    return `<li><button class="catrow${active === c.key ? ' on' : ''}" data-filter="${esc(c.key)}" aria-pressed="${active === c.key}">
-      <span class="cr-top"><span class="cat"><i class="sw" style="background:${c.color}"></i>${esc(c.label)}</span>
+    return `<li><button class="catrow${active === c.key ? ' on' : ''}${over ? ' over' : ''}" style="--c:${c.color}" data-filter="${esc(c.key)}" aria-pressed="${active === c.key}">
+      <span class="cr-top"><span class="ctag big">${esc(c.label)}</span>
         ${b ? `<b class="cr-budget">${money(b, true)}<small>budget</small></b>` : '<span class="cr-none">No budget</span>'}</span>
-      ${b ? meter(s, b, over ? 'var(--bad)' : c.color) : '<div class="meter"></div>'}
+      <span class="cbar"><span style="width:${fill}%"></span></span>
       <span class="cr-sub">${spentLine}</span>
     </button></li>`;
   }).join('')}</ul>`;

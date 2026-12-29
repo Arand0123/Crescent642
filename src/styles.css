@@ -275,8 +275,6 @@ button.tr.on { background: var(--panel); box-shadow: inset 3px 0 0 var(--ink); }
 .cr-none { font-size: 13px; color: var(--mute); }
 .catrow .meter { margin-top: 0; }
 .cr-sub { display: block; font-size: 13px; color: var(--mute); line-height: 1.4; }
-.budget-total { margin: 0 0 6px; padding: 12px 14px; border-radius: 6px; background: var(--panel); font-size: 14.5px; }
-.budget-total b { font-size: 17px; font-weight: 800; font-stretch: 82%; }
 
 /* ---------- Panels and forms ---------- */
 .panel { background: var(--panel); border-radius: 6px; padding: clamp(20px, 2.6vw, 28px); }
@@ -448,3 +446,19 @@ input:focus, select:focus { outline: none; border-color: var(--emerald-2); box-s
 .stack { display: grid; gap: clamp(16px, 2.4vw, 24px); align-content: start; }
 .plan-sum { margin: 0; font-size: 14px; color: var(--mute); }
 .plan-sum b { color: var(--good); }
+
+/* ---------- Where it went: budget summary + colour-tinted categories ---------- */
+.bsum { margin-bottom: 10px; padding: 16px 16px 14px; border-radius: 8px; background: var(--panel); }
+.bsum-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.bsum-top span { font-size: 14px; font-weight: 600; color: var(--mute); }
+.bsum-top b { font-size: 32px; line-height: 1; font-weight: 800; font-stretch: 74%; letter-spacing: -0.01em; }
+.alloc { display: flex; gap: 2px; height: 14px; margin: 12px 0 9px; border-radius: 4px; overflow: hidden; }
+.alloc span { min-width: 3px; }
+.bsum p { margin: 0; font-size: 13.5px; color: var(--mute); }
+.catrow .cr-top { align-items: center; }
+.ctag.big { margin: 0; padding: 3px 11px; border-radius: 99px; font-size: 14px; font-weight: 700; line-height: 1.45; vertical-align: 0; }
+.catrow .ctag { background: color-mix(in srgb, var(--c) 15%, transparent); color: color-mix(in srgb, var(--c) 80%, var(--ink)); }
+.cbar { display: block; height: 9px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--c) 16%, transparent); }
+.cbar span { display: block; height: 100%; border-radius: 99px; background: var(--c); transition: width 0.6s ease; }
+.catrow.over .cbar { background: color-mix(in srgb, var(--bad) 16%, transparent); }
+.catrow.over .cbar span { background: var(--bad); }
