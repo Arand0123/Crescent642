@@ -270,9 +270,16 @@ button.tr.on { background: var(--panel); box-shadow: inset 3px 0 0 var(--ink); }
 .catrow:hover { background: var(--panel); }
 .catrow.on { background: var(--panel); box-shadow: inset 3px 0 0 var(--ink); }
 .cr-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.cr-top b { font-size: 17px; font-weight: 750; white-space: nowrap; }
+.cr-budget { font-size: 19px; font-weight: 800; font-stretch: 82%; white-space: nowrap; color: var(--ink); }
+.cr-budget small { margin-left: 5px; font-size: 12.5px; font-weight: 500; font-stretch: 100%; color: var(--mute); }
+.cr-none { font-size: 13px; color: var(--mute); }
 .catrow .meter { margin-top: 0; }
-.cr-sub { font-size: 13px; color: var(--mute); line-height: 1.4; }
+.cr-sub { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; font-size: 13px; color: var(--mute); line-height: 1.4; }
+.cr-you { white-space: nowrap; }
+.cr-you b { font-size: 14px; font-weight: 700; margin-left: 3px; }
+.cr-you i { font-style: normal; margin-left: 5px; }
+.budget-total { margin: 0 0 6px; padding: 12px 14px; border-radius: 6px; background: var(--panel); font-size: 14.5px; }
+.budget-total b { font-size: 17px; font-weight: 800; font-stretch: 82%; }
 
 /* ---------- Panels and forms ---------- */
 .panel { background: var(--panel); border-radius: 6px; padding: clamp(20px, 2.6vw, 28px); }
