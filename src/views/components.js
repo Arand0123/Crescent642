@@ -57,18 +57,15 @@ export function budgetTable(chapter, budget, { pool = 0, expected = 0, active = 
       : `Budgets match the ${money(pool, true)} in ${where} exactly.`}</p>`;
 }
 
-/**
- * A brother's categories as stacked rows: his share and its % of his dues,
- * then the chapter's spending against that budget. Rows filter the statement.
- */
-export function catList(chapter, budget, { mine, dues, active = 'all' }) {
+/** Categories for brothers: each budget in bold, then the chapter's spending against it. Rows filter the statement. */
+export function catList(chapter, budget, { active = 'all' } = {}) {
   const totalBudget = CATEGORIES.reduce((a, c) => a + toCents(budget?.[c.key]), 0);
   const withBudget = CATEGORIES.filter((c) => toCents(budget?.[c.key]) > 0).length;
   const total = totalBudget
     ? `<p class="budget-total">The chapter budgeted <b>${money(totalBudget, true)}</b> across ${withBudget} categor${withBudget === 1 ? 'y' : 'ies'} this term.</p>`
     : '';
   return `${total}<ul class="catlist">${CATEGORIES.map((c) => {
-    const b = toCents(budget?.[c.key]), s = chapter[c.key] || 0, over = b > 0 && s > b, m = mine[c.key] || 0;
+    const b = toCents(budget?.[c.key]), s = chapter[c.key] || 0, over = b > 0 && s > b;
     const spentLine = b
       ? `Spent ${money(s, true)} · ${over ? `<b class="neg">${money(s - b, true)} over</b>` : `${money(b - s, true)} left`}`
       : (s ? `Spent ${money(s, true)} · no budget` : 'Nothing spent');
@@ -76,7 +73,7 @@ export function catList(chapter, budget, { mine, dues, active = 'all' }) {
       <span class="cr-top"><span class="cat"><i class="sw" style="background:${c.color}"></i>${esc(c.label)}</span>
         ${b ? `<b class="cr-budget">${money(b, true)}<small>budget</small></b>` : '<span class="cr-none">No budget</span>'}</span>
       ${b ? meter(s, b, over ? 'var(--bad)' : c.color) : '<div class="meter"></div>'}
-      <span class="cr-sub"><span>${spentLine}</span><span class="cr-you">${m ? `You <b class="out">−${money(m)}</b><i>${pct(dues ? (m / dues) * 100 : 0)}</i>` : 'You $0'}</span></span>
+      <span class="cr-sub">${spentLine}</span>
     </button></li>`;
   }).join('')}</ul>`;
 }

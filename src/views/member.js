@@ -72,8 +72,8 @@ export function memberView(state) {
     <div class="me-body">
       <section class="block me-cats">
         <div class="block-h"><h2>Where it went</h2></div>
-        <p class="side-note">Each category's budget, what the chapter has spent, and your share. Tap one to see its expenses.</p>
-        ${catList(totalsByCategory(expenses), settings.budget, { mine, dues, active: f })}
+        <p class="side-note">What the chapter set aside for each category, and what's been spent so far. Tap one to see its expenses.</p>
+        ${catList(totalsByCategory(expenses), settings.budget, { active: f })}
       </section>
 
       <section class="block me-statement">
