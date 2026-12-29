@@ -153,7 +153,7 @@ function render() {
   root.innerHTML = html;
   restore(keep);
   if (state.tab === 'ledger') expensePreview(state);
-  if (state.tab === 'settings') budgetSum();
+  if (state.tab === 'settings') { budgetSum(); planSum(); }
 }
 
 // Keep half-typed form values and focus through live re-renders.
@@ -175,6 +175,19 @@ function restore({ vals, focus, sel }) {
     f.focus();
     try { if (sel) f.setSelectionRange(...sel); } catch {}
   }
+}
+
+function planSum() {
+  const el = document.getElementById('plan-sum');
+  if (!el) return;
+  const { settings, members } = state.data;
+  const n = Math.max(0, Math.floor(Number(document.getElementById('plan-expected').value) || 0));
+  const fr = toCents(settings.dues?.Freshman);
+  const have = members.filter((m) => m.class === 'Freshman').length;
+  const extra = Math.max(0, n - have);
+  el.innerHTML = n
+    ? `<b>${extra} × ${money(fr, true)} = ${money(extra * fr, true)}</b> added to planned dues · ${have} on the roster now`
+    : `${have} Freshmen on the roster now`;
 }
 
 function budgetSum() {
@@ -339,6 +352,7 @@ root.addEventListener('toggle', (e) => {
 root.addEventListener('input', (e) => {
   if (e.target.id === 'ex-cost') expensePreview(state);
   if (e.target.id?.startsWith('budget-')) budgetSum();
+  if (e.target.id === 'plan-expected') planSum();
   if (e.target.id === 'search') { state.search = e.target.value; render(); }
 });
 
@@ -385,12 +399,12 @@ root.addEventListener('submit', async (e) => {
   }
   if (f.id === 'dues-form') {
     const dues = Object.fromEntries(CLASSES.map((c) => [c, Math.max(0, Number(v('dues-' + c)) || 0)]));
-    const expected = Math.min(1000, Math.max(0, Math.floor(Number(v('dues-expected')) || 0)));
-    const patch = { dues };
-    // Only send the setting once the database has it (expected-freshmen.sql), so dues still save before that.
-    if ('expected_freshmen' in state.data.settings || api.mode === 'demo') patch.expected_freshmen = expected;
-    else if (expected) { toast('Run supabase/expected-freshmen.sql in Supabase first to save expected Freshmen.', true); }
-    act(() => api.saveSettings(patch), 'Dues updated');
+    act(() => api.saveSettings({ dues }), 'Dues updated');
+    return;
+  }
+  if (f.id === 'plan-form') {
+    const expected = Math.min(1000, Math.max(0, Math.floor(Number(v('plan-expected')) || 0)));
+    act(() => api.saveSettings({ expected_freshmen: expected }), expected ? `Planning for ${expected} Freshmen` : 'No Freshmen expected');
     return;
   }
   if (f.id === 'balance-form') {

@@ -34,8 +34,8 @@ const book = (over = {}) => ({ 'Start here': [['x']], Roster: roster, 'Dues & Bu
 const errors = (r) => r.problems.filter((p) => p.level === 'error');
 
 describe('category names', () => {
-  it('knows all seven categories, including the workbook labels', () => {
-    expect(CATEGORIES.map((c) => c.key)).toEqual(['Housing', 'Social', 'Rush', 'Brotherhood', 'Mardi Gras', 'Senior Week', 'Misc']);
+  it('knows all eight categories, including the workbook labels', () => {
+    expect(CATEGORIES.map((c) => c.key)).toEqual(['Housing', 'Social', 'Rush', 'Brotherhood', 'Mardi Gras', 'Float', 'Senior Week', 'Misc']);
     expect(categoryFromName('Housing fees (805)')).toBe('Housing');
     expect(categoryFromName('  senior   WEEK ')).toBe('Senior Week');
     expect(categoryFromName('Formal')).toBe(null);
@@ -43,9 +43,10 @@ describe('category names', () => {
 });
 
 describe('Dues & Budget tab', () => {
-  it('reads dues and all seven budgets by name', () => {
+  it('reads dues and the seven budgets in the sheet by name', () => {
     const r = parseWorkbook(book());
     expect(errors(r)).toEqual([]);
+    expect(r.problems.filter((p) => /left as it is/.test(p.message)).map((p) => p.message)).toEqual(['No budget row for Float, so it was left as it is.']);
     expect(r.dues).toEqual({ Senior: 800, Junior: 1150, Sophomore: 1350, Freshman: 2200 });
     expect(r.budget).toEqual({ Housing: 21000, Social: 30000, Rush: 6500, Brotherhood: 6500, 'Mardi Gras': 58350, 'Senior Week': 4750, Misc: 9300 });
     // Totals and the warning line are not mistaken for categories.
@@ -58,7 +59,7 @@ describe('Dues & Budget tab', () => {
     expect(r.budget).toEqual({ Misc: 1, 'Senior Week': 2, Housing: 4 });
     expect(r.dues).toEqual({ Freshman: 3, Senior: 5 });
     // Categories and classes it didn't find are reported and left alone.
-    expect(r.problems.filter((p) => /left as it is/.test(p.message))).toHaveLength(6);
+    expect(r.problems.filter((p) => /left as it is/.test(p.message))).toHaveLength(7);
   });
 
   it('flags unknown categories and duplicates', () => {

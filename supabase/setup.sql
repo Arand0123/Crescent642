@@ -11,7 +11,7 @@ create table if not exists public.settings (
   chapter text not null default 'Our Chapter',
   term text not null default 'Spring 2027',
   dues jsonb not null default '{"Senior":0,"Junior":0,"Sophomore":0,"Freshman":0}',
-  budget jsonb not null default '{"Housing":0,"Social":0,"Rush":0,"Brotherhood":0,"Mardi Gras":0,"Senior Week":0,"Misc":0}'
+  budget jsonb not null default '{"Housing":0,"Social":0,"Rush":0,"Brotherhood":0,"Mardi Gras":0,"Float":0,"Senior Week":0,"Misc":0}'
 );
 insert into public.settings (id) values (1) on conflict (id) do nothing;
 
@@ -38,16 +38,18 @@ create table if not exists public.expenses (
 -- Brothers can be on the roster before their email is collected.
 alter table public.members alter column email drop not null;
 
--- The seven expense categories. Re-created here so older databases pick up new ones.
+-- The expense categories. Re-created here so older databases pick up new ones.
 alter table public.expenses drop constraint if exists expenses_category_check;
 alter table public.expenses add constraint expenses_category_check
-  check (category in ('Housing','Social','Rush','Brotherhood','Mardi Gras','Senior Week','Misc'));
+  check (category in ('Housing','Social','Rush','Brotherhood','Mardi Gras','Float','Senior Week','Misc'));
 
 -- Every category has a budget entry.
 update public.settings set budget = budget || '{"Senior Week":0}'::jsonb
   where not (budget ? 'Senior Week');
+update public.settings set budget = budget || '{"Float":0}'::jsonb
+  where not (budget ? 'Float');
 alter table public.settings alter column budget set default
-  '{"Housing":0,"Social":0,"Rush":0,"Brotherhood":0,"Mardi Gras":0,"Senior Week":0,"Misc":0}'::jsonb;
+  '{"Housing":0,"Social":0,"Rush":0,"Brotherhood":0,"Mardi Gras":0,"Float":0,"Senior Week":0,"Misc":0}'::jsonb;
 
 -- Past balance: money a brother still owes from earlier terms, set by the treasurer.
 alter table public.members add column if not exists past_balance numeric(10,2) not null default 0;

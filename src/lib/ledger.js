@@ -8,6 +8,7 @@ export const CATEGORIES = [
   { key: 'Rush', label: 'Rush', color: 'var(--c-rush)' },
   { key: 'Brotherhood', label: 'Brotherhood', color: 'var(--c-brotherhood)' },
   { key: 'Mardi Gras', label: 'Mardi Gras', color: 'var(--c-mardigras)' },
+  { key: 'Float', label: 'Float', color: 'var(--c-float)' },
   { key: 'Senior Week', label: 'Senior Week', color: 'var(--c-seniorweek)' },
   { key: 'Misc', label: 'Misc', color: 'var(--c-misc)' },
 ];

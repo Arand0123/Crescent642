@@ -217,17 +217,25 @@ export function settingsView(state) {
       </div>
     </section>
     <div class="settings">
-      <form id="general-form" class="panel form">
-        <h2>Chapter</h2>
-        <label>Chapter name<input id="set-chapter" maxlength="60" required value="${esc(settings.chapter)}"></label>
-        <label>Term<input id="set-term" maxlength="40" required value="${esc(settings.term)}"></label>
-        <button class="btn">Save</button>
-      </form>
+      <div class="stack">
+        <form id="general-form" class="panel form">
+          <h2>Chapter</h2>
+          <label>Chapter name<input id="set-chapter" maxlength="60" required value="${esc(settings.chapter)}"></label>
+          <label>Term<input id="set-term" maxlength="40" required value="${esc(settings.term)}"></label>
+          <button class="btn">Save</button>
+        </form>
+        <form id="plan-form" class="panel form">
+          <h2>Expected Freshmen</h2>
+          <p class="hint">How many you expect to join this term. They count toward the chapter's planned dues and budgets until they're on the roster. Brothers' shares aren't affected.</p>
+          <label class="line"><span>Expected this term</span><input id="plan-expected" type="number" min="0" max="1000" step="1" inputmode="numeric" value="${esc(settings.expected_freshmen ?? 0)}"></label>
+          <p class="plan-sum" id="plan-sum"></p>
+          <button class="btn">Save</button>
+        </form>
+      </div>
       <form id="dues-form" class="panel form">
         <h2>Dues by class</h2>
         ${CLASSES.map((c) => `<label class="line"><span>${plural(c)} <i>${count(c)}</i></span><span class="money-in"><span>$</span><input id="dues-${c}" type="number" min="0" step="1" value="${esc(settings.dues?.[c] ?? 0)}"></span></label>`).join('')}
-        <label class="line"><span>Expected Freshmen <i>${count('Freshman')} on the roster</i></span><input id="dues-expected" type="number" min="0" max="1000" step="1" inputmode="numeric" value="${esc(settings.expected_freshmen ?? 0)}"></label>
-        <p class="hint">Every split is figured from the dues above. Expected Freshmen count toward the chapter's planned dues and budgets until they're on the roster; brothers' shares use only the real roster.</p>
+        <p class="hint">Every split is figured from these, so set them before logging expenses.</p>
         <button class="btn">Save dues</button>
       </form>
       <form id="budget-form" class="panel form">

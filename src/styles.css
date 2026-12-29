@@ -28,6 +28,7 @@
   --c-brotherhood: light-dark(#2d6cb5, #6aa5ec);
   --c-mardigras: light-dark(#7a4fbb, #ad8be6);
   --c-seniorweek: light-dark(#138a8f, #4cc3c8);
+  --c-float: light-dark(#b08410, #e3c15c);
   --c-misc: light-dark(#8b958f, #7e8983);
 
   --font: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
@@ -440,3 +441,6 @@ input:focus, select:focus { outline: none; border-color: var(--emerald-2); box-s
   .overlay { place-items: end center; padding: 0; }
   .sheet { width: 100%; border-radius: 14px 14px 0 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 }
+.stack { display: grid; gap: clamp(16px, 2.4vw, 24px); align-content: start; }
+.plan-sum { margin: 0; font-size: 14px; color: var(--mute); }
+.plan-sum b { color: var(--good); }

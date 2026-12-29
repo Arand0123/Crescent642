@@ -33,7 +33,7 @@ export function summary(lines, note = '') {
 export const meter = (part, whole, color = 'var(--good)') =>
   `<div class="meter"><div style="width:${whole > 0 ? Math.min((part / whole) * 100, 100) : 0}%;background:${color}"></div></div>`;
 
-/** Treasurer's budget vs actual table, one row per category (all seven, always). */
+/** Treasurer's budget vs actual table, one row per category (every one, always). */
 export function budgetTable(chapter, budget, { pool = 0, expected = 0, active = 'all' } = {}) {
   const cap = (k) => toCents(budget?.[k]);
   const head = `<div class="th"><span>Category</span><span class="num">Budget</span><span class="num">Spent</span><span class="num">Left</span><span class="hide-sm"></span></div>`;
