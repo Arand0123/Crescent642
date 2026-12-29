@@ -1,7 +1,7 @@
 import '@fontsource-variable/archivo/standard.css';
 import './styles.css';
 
-import { CATEGORIES, CLASSES, toCents } from './lib/ledger.js';
+import { CATEGORIES, CLASSES, expectedFreshmen, toCents } from './lib/ledger.js';
 import { esc, money } from './lib/format.js';
 import { download, fileName, termCsv } from './lib/csv.js';
 import { demoBackend } from './data/demo.js';
@@ -168,8 +168,10 @@ function budgetSum() {
   const el = document.getElementById('budget-sum');
   if (!el) return;
   const total = CATEGORIES.reduce((a, _, i) => a + toCents(document.getElementById('budget-' + i).value), 0);
-  const pool = state.data.pool;
-  el.innerHTML = `${money(total, true)} budgeted of ${money(pool, true)} in dues` +
+  const exp = expectedFreshmen(state.data.settings, state.data.members);
+  const pool = state.data.pool + exp.dues;
+  const what = exp.extra ? `expected dues (incl. ${exp.extra} Freshmen)` : 'dues';
+  el.innerHTML = `${money(total, true)} budgeted of ${money(pool, true)} in ${what}` +
     (total > pool ? ` · <span class="neg">${money(total - pool, true)} over</span>` : total < pool ? ` · ${money(pool - total, true)} unassigned` : '');
 }
 
@@ -218,6 +220,7 @@ function friendly(e) {
   const m = String(e?.message || e);
   if (/not on the chapter roster|signups not allowed|hook/i.test(m)) return "That email isn't on the chapter roster. Ask your treasurer to add you.";
   if (/rate limit|too many/i.test(m)) return 'Too many sign-in emails just now. Wait a few minutes and try again.';
+  if (/expected_freshmen/i.test(m)) return 'Run supabase/expected-freshmen.sql in Supabase first, then try again.';
   if (/start_new_term|term_archive/i.test(m)) return 'Run supabase/new-term.sql in Supabase first, then try again.';
   if (/duplicate key|already on the roster/i.test(m)) return 'That email is already on the roster.';
   if (/row-level security|permission|treasurer can/i.test(m)) return 'Only the treasurer can make changes.';
@@ -359,7 +362,12 @@ root.addEventListener('submit', async (e) => {
   }
   if (f.id === 'dues-form') {
     const dues = Object.fromEntries(CLASSES.map((c) => [c, Math.max(0, Number(v('dues-' + c)) || 0)]));
-    act(() => api.saveSettings({ dues }), 'Dues updated');
+    const expected = Math.min(1000, Math.max(0, Math.floor(Number(v('dues-expected')) || 0)));
+    const patch = { dues };
+    // Only send the setting once the database has it (expected-freshmen.sql), so dues still save before that.
+    if ('expected_freshmen' in state.data.settings || api.mode === 'demo') patch.expected_freshmen = expected;
+    else if (expected) { toast('Run supabase/expected-freshmen.sql in Supabase first to save expected Freshmen.', true); }
+    act(() => api.saveSettings(patch), 'Dues updated');
     return;
   }
   if (f.id === 'term-form') {

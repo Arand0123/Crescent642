@@ -66,3 +66,14 @@ export function collection(settings, members) {
   }
   return { paid, owed, paidCount, total: paid + owed };
 }
+
+/**
+ * Freshmen the treasurer expects this term but who aren't on the roster yet.
+ * Used for budget planning only; brothers' shares use the real roster.
+ */
+export function expectedFreshmen(settings, members) {
+  const want = Math.max(0, Math.floor(Number(settings?.expected_freshmen) || 0));
+  const have = members.filter((m) => m.class === 'Freshman').length;
+  const extra = Math.max(0, want - have);
+  return { want, have, extra, dues: extra * duesFor(settings, 'Freshman') };
+}

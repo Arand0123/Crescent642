@@ -1,4 +1,4 @@
-import { CATEGORIES, CLASSES, categoryOf, collection, duesFor, newestFirst, plural, shareOf, sum, toCents, totalsByCategory } from '../lib/ledger.js';
+import { CATEGORIES, CLASSES, categoryOf, collection, duesFor, expectedFreshmen, newestFirst, plural, shareOf, sum, toCents, totalsByCategory } from '../lib/ledger.js';
 import { esc, money, pct, todayISO } from '../lib/format.js';
 import { budgetTable, byMonth, catBar, catLine, dateCell, filterNote, meter, moneyKey, scheduled, summary } from './components.js';
 
@@ -7,7 +7,10 @@ export function ledgerView(state) {
   const { settings, members, expenses, pool } = state.data;
   const totals = totalsByCategory(expenses);
   const spent = sum(totals);
-  const left = pool - spent;
+  // Planning counts Freshmen the treasurer expects but hasn't added yet.
+  const exp = expectedFreshmen(settings, members);
+  const plan = pool + exp.dues;
+  const left = plan - spent;
   const col = collection(settings, members);
   const f = state.filter;
   const list = newestFirst(expenses).filter((e) => f === 'all' || categoryOf(e.category).key === f);
@@ -29,12 +32,13 @@ export function ledgerView(state) {
       <div class="head-main">
         <p class="kicker"><b>Chapter</b> · ${members.length} brothers · ${esc(settings.term || '')}</p>
         <div class="big ${left < 0 ? 'neg' : ''}">${money(Math.abs(left), true)}</div>
-        <p class="big-cap">${left >= 0 ? `left of ${money(pool, true)} in chapter dues` : `over the ${money(pool, true)} in chapter dues`}</p>
-        ${catBar(totals, pool, f)}
+        <p class="big-cap">${left >= 0 ? `left of ${money(plan, true)} in chapter dues` : `over the ${money(plan, true)} in chapter dues`}${exp.extra ? `, counting ${exp.extra} expected Freshmen` : ''}</p>
+        ${catBar(totals, plan, f)}
       </div>
       <div class="head-side">
         ${summary([
           { label: `Dues on the roster`, value: money(pool) },
+          ...(exp.extra ? [{ label: `Expected Freshmen <i class="sum-sub">${exp.extra} more × ${money(duesFor(settings, 'Freshman'), true)}</i>`, value: `+${money(exp.dues)}` }] : []),
           { label: `Spent on ${expenses.length} expense${expenses.length === 1 ? '' : 's'}`, value: `−${money(spent)}`, cls: 'out' },
           { label: 'Left', value: money(left), cls: left < 0 ? 'neg' : 'in', total: true },
         ])}
@@ -49,7 +53,7 @@ export function ledgerView(state) {
     <div class="pair">
       <section class="block">
         <div class="block-h"><h2>Budget vs actual</h2><p>Tap a category to see its expenses.</p></div>
-        ${budgetTable(totals, settings.budget, { pool, active: f })}
+        ${budgetTable(totals, settings.budget, { pool: plan, expected: exp.extra, active: f })}
       </section>
       <section class="block first-sm">
         <form id="expense-form" class="panel form">
@@ -194,7 +198,8 @@ export function settingsView(state) {
       <form id="dues-form" class="panel form">
         <h2>Dues by class</h2>
         ${CLASSES.map((c) => `<label class="line"><span>${plural(c)} <i>${count(c)}</i></span><span class="money-in"><span>$</span><input id="dues-${c}" type="number" min="0" step="1" value="${esc(settings.dues?.[c] ?? 0)}"></span></label>`).join('')}
-        <p class="hint">Every split is figured from these, so set them before logging expenses.</p>
+        <label class="line"><span>Expected Freshmen <i>${count('Freshman')} on the roster</i></span><input id="dues-expected" type="number" min="0" max="1000" step="1" inputmode="numeric" value="${esc(settings.expected_freshmen ?? 0)}"></label>
+        <p class="hint">Every split is figured from the dues above. Expected Freshmen count toward the chapter's planned dues and budgets until they're on the roster; brothers' shares use only the real roster.</p>
         <button class="btn">Save dues</button>
       </form>
       <form id="budget-form" class="panel form">

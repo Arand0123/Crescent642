@@ -34,7 +34,7 @@ export const meter = (part, whole, color = 'var(--good)') =>
   `<div class="meter"><div style="width:${whole > 0 ? Math.min((part / whole) * 100, 100) : 0}%;background:${color}"></div></div>`;
 
 /** Treasurer's budget vs actual table, one row per category (all seven, always). */
-export function budgetTable(chapter, budget, { pool = 0, active = 'all' } = {}) {
+export function budgetTable(chapter, budget, { pool = 0, expected = 0, active = 'all' } = {}) {
   const cap = (k) => toCents(budget?.[k]);
   const head = `<div class="th"><span>Category</span><span class="num">Budget</span><span class="num">Spent</span><span class="num">Left</span><span class="hide-sm"></span></div>`;
   const rows = CATEGORIES.map((c) => {
@@ -47,13 +47,14 @@ export function budgetTable(chapter, budget, { pool = 0, active = 'all' } = {}) 
   const totalB = CATEGORIES.reduce((a, c) => a + cap(c.key), 0);
   const totalS = sum(chapter);
   const diff = totalB - pool;
+  const where = expected ? `expected dues (roster plus ${expected} Freshmen)` : 'dues on the roster';
   return `<div class="table budget">${head}${rows}
     <div class="tf"><span>Total budgeted</span><span class="num">${money(totalB, true)}</span><span class="num">${money(totalS, true)}</span><span class="num">${money(totalB - totalS, true)}</span><span class="hide-sm"></span></div>
     </div>
     <p class="plan ${diff > 0 ? 'over' : ''}">${!totalB ? 'No budgets set yet. Add them in Settings.'
-      : diff > 0 ? `Budgets are <b>${money(diff, true)} more</b> than the ${money(pool, true)} in dues on the roster.`
-      : diff < 0 ? `${money(-diff, true)} of the ${money(pool, true)} in dues isn't assigned to a budget yet.`
-      : `Budgets match the ${money(pool, true)} in dues exactly.`}</p>`;
+      : diff > 0 ? `Budgets are <b>${money(diff, true)} more</b> than the ${money(pool, true)} in ${where}.`
+      : diff < 0 ? `${money(-diff, true)} of the ${money(pool, true)} in ${where} isn't assigned to a budget yet.`
+      : `Budgets match the ${money(pool, true)} in ${where} exactly.`}</p>`;
 }
 
 /**

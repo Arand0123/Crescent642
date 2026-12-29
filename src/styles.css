@@ -422,3 +422,4 @@ input:focus, select:focus { outline: none; border-color: var(--emerald-2); box-s
 .pt.current b { color: var(--good); }
 .pastterms .empty { padding: 14px 0; border-bottom: 1px solid var(--line); }
 .pt .btn { flex: none; }
+.sum-sub { display: block; font-style: normal; font-size: 12.5px; color: var(--mute); margin-top: 1px; }

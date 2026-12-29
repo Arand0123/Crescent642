@@ -49,6 +49,12 @@ update public.settings set budget = budget || '{"Senior Week":0}'::jsonb
 alter table public.settings alter column budget set default
   '{"Housing":0,"Social":0,"Rush":0,"Brotherhood":0,"Mardi Gras":0,"Senior Week":0,"Misc":0}'::jsonb;
 
+-- Expected Freshmen for budget planning.
+alter table public.settings add column if not exists expected_freshmen int not null default 0;
+alter table public.settings drop constraint if exists settings_expected_freshmen_check;
+alter table public.settings add constraint settings_expected_freshmen_check
+  check (expected_freshmen between 0 and 1000);
+
 -- ---------- Helper functions ----------
 create or replace function public.my_email() returns text
 language sql stable as $$

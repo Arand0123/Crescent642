@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { shareOf, poolOf, totalsByCategory, collection, newestFirst, toCents } from './ledger.js';
+import { shareOf, poolOf, totalsByCategory, collection, newestFirst, toCents, expectedFreshmen } from './ledger.js';
 import { money } from './format.js';
 
 const settings = { dues: { Senior: 1500, Junior: 1350, Sophomore: 1200, Freshman: 1000 } };
@@ -47,5 +47,13 @@ describe('ledger math', () => {
   it('formats money', () => {
     expect(money(123456)).toBe('$1,234.56');
     expect(money(-5000, true)).toBe('−$50');
+  });
+
+  it('counts expected Freshmen only until they are on the roster', () => {
+    const st = { dues: { Freshman: 2200 }, expected_freshmen: 20 };
+    expect(expectedFreshmen(st, members)).toEqual({ want: 20, have: 1, extra: 19, dues: 19 * 220000 });
+    const many = Array.from({ length: 25 }, () => ({ class: 'Freshman' }));
+    expect(expectedFreshmen(st, many).extra).toBe(0); // more joined than expected
+    expect(expectedFreshmen({ dues: {} }, members)).toEqual({ want: 0, have: 1, extra: 0, dues: 0 });
   });
 });
