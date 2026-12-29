@@ -58,8 +58,8 @@ export function budgetTable(chapter, budget, { pool = 0, expected = 0, active = 
 }
 
 /**
- * Categories for brothers: a budget summary with how the total is divided,
- * then each category's budget in bold and what's been spent. Rows filter the statement.
+ * Categories for brothers: the chapter's total budget, then each category's
+ * budget in bold and what's been spent. Rows filter the statement.
  */
 export function catList(chapter, budget, { active = 'all' } = {}) {
   const cap = (k) => toCents(budget?.[k]);
@@ -68,8 +68,6 @@ export function catList(chapter, budget, { active = 'all' } = {}) {
   const funded = CATEGORIES.filter((c) => cap(c.key) > 0);
   const summary = totalBudget ? `<div class="bsum">
       <div class="bsum-top"><span>Chapter budget</span><b>${money(totalBudget, true)}</b></div>
-      <div class="alloc" role="img" aria-label="How the budget is divided">${funded
-        .map((c) => `<span style="flex:${cap(c.key)};background:${c.color}" title="${esc(c.label)}: ${money(cap(c.key), true)}"></span>`).join('')}</div>
       <p>Spent ${money(totalSpent, true)} · ${totalSpent > totalBudget ? `<b class="neg">${money(totalSpent - totalBudget, true)} over</b>` : `${money(totalBudget - totalSpent, true)} left`} · ${funded.length} categor${funded.length === 1 ? 'y' : 'ies'}</p>
     </div>` : '';
   return `${summary}<ul class="catlist">${CATEGORIES.map((c) => {
